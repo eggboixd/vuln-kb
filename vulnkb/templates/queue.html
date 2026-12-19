@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Queue{% endblock %}
+{% block main %}
+<h1>What to fix first</h1>
+<p class="lead">{{ total }} findings across {{ assets|length }} servers, ordered by the rule base.</p>
+<div class="tiles">
+{% for q in P %}<a class="tile {{ q }}{% if p == q %} on{% endif %}" href="{{ url_for('queue', priority=None if p == q else q, asset=a) }}">
+<strong>{{ counts[q] }}</strong><span>{{ q }} {{ NAMES[q] }}</span></a>{% endfor %}
+</div>
+<form class="row">{% if p %}<input type="hidden" name="priority" value="{{ p }}">{% endif %}
+<label>Server <select name="asset" onchange="this.form.submit()"><option value="">All servers</option>
+{% for id, name in assets %}<option value="{{ id }}"{% if a == id %} selected{% endif %}>{{ id }} · {{ name }}</option>{% endfor %}</select></label>
+<noscript><button>Show</button></noscript></form>
+{% if rows %}
+<div class="scroll"><table><thead><tr><th>Priority</th><th>Fix within</th><th>Vulnerability</th><th>Server</th><th class="num">CVSS</th><th>Exploited</th><th>Exposure</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><span class="pill {{ r.priority }}">{{ r.priority }} {{ NAMES[r.priority] }}</span></td><td>{{ r.deadline }}</td>
+<td><a href="{{ url_for('case', cve=r.cve, asset=r.asset) }}">{{ r.cve }}</a><small>{{ r.product }}</small></td>
+<td>{{ r.asset }}<small>{{ r.asset_name }}</small></td><td class="num">{{ r.cvss }}</td><td>{{ 'Yes' if r.kev else 'No' }}</td><td>{{ r.exposure }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>No findings match. <a href="{{ url_for('queue') }}">Show all findings</a></p>{% endif %}
+{% endblock %}

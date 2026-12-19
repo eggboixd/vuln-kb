@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Rules{% endblock %}
+{% block main %}
+<h1>Rule base</h1>
+<p class="lead">{{ total }} IF–THEN rules, read from Neo4j. Switch one off and every finding is decided again.</p>
+{% if changed is not none %}<p class="note" role="status">{{ rule }} updated. {{ changed }} finding{{ '' if changed == 1 else 's' }} changed priority.</p>{% endif %}
+{% if off %}<p class="note">{{ off }} rule{{ ' is' if off == 1 else 's are' }} switched off, so decisions differ from the evaluated rule base.</p>{% endif %}
+{% for stage, rs in stages %}<h2>{{ loop.index }}. {{ stage|capitalize }}</h2>
+<div class="scroll"><table class="rules"><thead><tr><th>Rule</th><th>If</th><th>Then</th><th>Based on</th><th class="num">Used</th><th></th></tr></thead><tbody>
+{% for r in rs %}<tr id="{{ r.id }}"{% if not r.enabled %} class="off"{% endif %}><td>{{ r.id }}</td><td>{% for c in r.conditions %}{{ c|condition }}{% if not loop.last %} <b>and</b> {% endif %}{% else %}No other rule applied{% endfor %}</td>
+<td>{{ r.attribute|label }} = <strong>{{ r.value }}</strong></td><td>{% if sources[r.source].url %}<a href="{{ sources[r.source].url }}" rel="noreferrer" title="{{ sources[r.source].title }}">{{ r.source }}</a>{% else %}Team{% endif %}</td><td class="num">{{ used[r.id] }}</td>
+<td><form method="post" action="{{ url_for('toggle', rid=r.id) }}"><button class="small" aria-label="Turn {{ r.id }} {{ 'off' if r.enabled else 'on' }}">Turn {{ 'off' if r.enabled else 'on' }}</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% endfor %}
+{% endblock %}

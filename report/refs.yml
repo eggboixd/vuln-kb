@@ -1,0 +1,8 @@
+bod: {type: web, title: "Binding Operational Directive 26-04: Prioritizing Security Updates Based on Risk", author: "Cybersecurity and Infrastructure Security Agency", date: 2026, url: "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk"}
+kev: {type: web, title: "Known Exploited Vulnerabilities Catalog, version 2026.12.17", author: "Cybersecurity and Infrastructure Security Agency", date: 2026, url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"}
+nvd: {type: web, title: "National Vulnerability Database, CVE API 2.0", author: "National Institute of Standards and Technology", date: 2026, url: "https://nvd.nist.gov/developers/vulnerabilities"}
+ssvc: {type: web, title: "SSVC: Stakeholder-Specific Vulnerability Categorization, decision tables", author: "CERT Coordination Center", date: 2026, url: "https://github.com/CERTCC/SSVC"}
+vulnrichment: {type: web, title: "Vulnrichment", author: "Cybersecurity and Infrastructure Security Agency", date: 2026, url: "https://github.com/cisagov/vulnrichment"}
+cvss: {type: web, title: "Common Vulnerability Scoring System v3.1: Specification Document", author: "FIRST", date: 2019, url: "https://www.first.org/cvss/v3.1/specification-document"}
+nist: {type: web, title: "Guide to Enterprise Patch Management Planning, NIST SP 800-40 Rev. 4", author: ["Souppaya, Murugiah", "Scarfone, Karen"], date: 2022, url: "https://csrc.nist.gov/pubs/sp/800/40/r4/final"}
+n10s: {type: web, title: "neosemantics (n10s): Neo4j RDF and Semantics toolkit", author: "Neo4j Labs", date: 2026, url: "https://github.com/neo4j-labs/neosemantics"}

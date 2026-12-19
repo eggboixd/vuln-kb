@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Evaluation{% endblock %}
+{% block main %}<h1>Evaluation</h1>
+{% if not r %}<p>No results yet. Run “python -m vulnkb.evaluate heldout”.</p>{% else %}
+{% set names = {'vulnkb':'VulnKB','proposal_context':'VulnKB, proposal context only','no_context':'VulnKB, no server context','cvss_only':'CVSS rating only'} %}
+<p class="lead">VulnKB matches CISA BOD 26-04 on {{ r.against_bod.vulnkb.correct }} of {{ r.n }} held-out cases. These vulnerabilities were not used to write the rules.</p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Agreement</th><th>95% interval</th><th class="num">Kappa</th><th class="num">Too late</th><th class="num">Too early</th></tr></thead><tbody>
+{% for k, n in names.items() %}{% set s = r.against_bod[k] %}<tr><td>{{ n }}</td><td><span class="bar"><i style="width:{{ s.agreement*100 }}%"></i></span> {{ '%.1f'|format(s.agreement*100) }}%</td><td>{{ '%.0f'|format(s.ci95[0]*100) }}–{{ '%.0f'|format(s.ci95[1]*100) }}%</td><td class="num">{{ '%.2f'|format(s.kappa) }}</td><td class="num">{{ s.too_late }}</td><td class="num">{{ s.too_early }}</td></tr>{% endfor %}</tbody></table></div>
+<h2>Where VulnKB agrees and differs</h2>
+<div class="scroll"><table class="matrix"><thead><tr><th>Reference</th>{% for p in P %}<th class="num">VulnKB {{ p }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in r.against_bod.vulnkb.confusion %}{% set i = loop.index0 %}<tr><th>{{ P[i] }}</th>{% for n in row %}<td class="num{{ ' hit' if loop.index0 == i }}">{{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p>Too late means VulnKB gave a lower priority than the reference; too early means a higher one. Server exposure in both the facts and the reference was described by the project team.</p>
+{% endif %}{% endblock %}

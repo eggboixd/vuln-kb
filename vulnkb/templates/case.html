@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block title %}{{ cve or 'Check a case' }}{% endblock %}
+{% macro picker() %}
+<label>Vulnerability <select name="cve" required><option value="">Choose a CVE</option>
+{% for g in vulns|groupby('product') %}<optgroup label="{{ g.grouper }}">{% for v in g.list %}<option value="{{ v.id }}"{% if v.id == cve %} selected{% endif %}>{{ v.id }} ({{ v.cvss }})</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+<label>Server <select name="asset" required><option value="">Choose a server</option>
+{% for a in assets %}<option value="{{ a.id }}"{% if a.id == asset %} selected{% endif %}>{{ a.id }} · {{ a.name }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% block main %}
+{% if not case %}
+<h1>Check a case</h1><p class="lead">Pick a vulnerability and a server to get a priority, a deadline and the reasons.</p>
+<form class="row">{{ picker() }}<button>Decide</button></form>
+{% else %}
+<form class="row">{{ picker() }}<button>Decide</button></form>
+{% set pr = wm.get('priority') %}
+<section class="verdict {{ pr }}">
+<h1>{{ pr ~ ' ' ~ NAMES[pr] if pr else 'No decision' }}</h1>
+<p class="deadline">{% if pr == 'P4' %}Fix at the next system upgrade{% elif wm.deadline %}Fix within {{ wm.deadline }}{% else %}No deadline: a rule is switched off{% endif %}</p>
+<p>{{ cve }} on {{ asset }}. {% if reasons %}Why: {% if reasons[-1].premises %}{{ reasons[-1].because }}{% else %}exposure is {{ wm.exposure|lower }}, the attack is {{ '' if wm.automatable == 'yes' else 'not ' }}automatable, and it is {{ '' if wm.inKEV else 'not ' }}known to be exploited{% endif %}.{% endif %}</p>
+</section>
+{% if changed %}<p class="note">What-if result with changed server context. {% if original != pr %}As recorded, this case is {{ original }} {{ NAMES[original] }}.{% else %}The priority stays the same.{% endif %} <a href="{{ url_for('case', cve=cve, asset=asset) }}">Use the recorded context</a></p>{% endif %}
+{% if not installed %}<p class="note">{{ case.products|join(', ') }} is not recorded on {{ asset }}, so this is a hypothetical case.</p>{% endif %}
+
+<div class="cols"><div>
+<h2>What to do</h2>
+<ol class="actions">{% for a in actions %}<li><strong>{{ a.title }}</strong> <a class="rid" href="{{ url_for('rules') }}#{{ a.rule.rule }}">{{ a.rule.rule }}</a><br>
+{% if a.method %}{{ a.method.summary }}. <a href="{{ a.method.url }}" rel="noreferrer">Source</a>{% else %}{{ a.detail }}{% endif %}</li>{% endfor %}</ol>
+{% if 'research-fix' in wm.get('action', []) %}
+<details><summary>Add a patch to the library</summary><form method="post" action="{{ url_for('add_method') }}" class="stack">
+<input type="hidden" name="cve" value="{{ cve }}"><input type="hidden" name="asset" value="{{ asset }}">
+<label>What to install <input name="summary" required maxlength="300"></label><label>Vendor link <input name="url" type="url" required></label><button>Add patch</button></form></details>{% endif %}
+
+<h2>How the decision was reached</h2>
+{% if graph %}<div class="scroll"><svg viewBox="-2 -2 {{ graph.width+4 }} {{ graph.height+4 }}" width="{{ graph.width+4 }}" height="{{ graph.height+4 }}" role="img" aria-label="Facts on the left lead through rules to the deadline on the right">
+{% for e in graph.edges %}{% set x1=e.a.x+graph.w %}{% set y1=e.a.y+graph.h/2 %}{% set y2=e.b.y+graph.h/2 %}<path d="M{{x1}} {{y1}}C{{x1+30}} {{y1}} {{e.b.x-30}} {{y2}} {{e.b.x}} {{y2}}"/>{% endfor %}
+{% for n in graph.nodes %}<g transform="translate({{n.x}} {{n.y}})" class="{{ 'derived' if n.rule else 'given' }}"><rect width="{{graph.w}}" height="{{graph.h}}" rx="4"/>
+<text x="10" y="18" class="k">{{ n.key|label }}{% if n.rule %} · rule {{ n.rule }}{% endif %}</text><text x="10" y="35">{{ (n.value|string)|truncate(22, True) }}</text></g>{% endfor %}</svg></div>{% endif %}
+<details open><summary>All {{ res.fired|length }} rules that fired</summary><ol class="trace">
+{% for f in res.fired %}<li><a class="rid" href="{{ url_for('rules') }}#{{ f.rule }}">{{ f.rule }}</a> {{ f.attribute|label }} = <strong>{{ show(f.attribute, f.value)|replace('-', ' ') if f.attribute == 'action' else show(f.attribute, f.value) }}</strong>, because {{ f.because }}. <small>{{ sources[f.source].title }}</small></li>{% endfor %}</ol></details>
+{% if res.overridden %}<details><summary>{{ res.overridden|length }} matching rule{{ ' was' if res.overridden|length == 1 else 's were' }} overridden</summary><ul>{% for o in res.overridden %}<li>{{ o.rule }} would set {{ o.attribute|label }} = {{ show(o.attribute, o.value) }}, but {{ o.by }} took precedence.</li>{% endfor %}</ul></details>{% endif %}
+{% if higher %}<details><summary>Why not {{ higher }} {{ NAMES[higher] }}?</summary><ul>{% for m in misses %}<li>{{ m.rule }} needs {% for c in m.missing %}{{ c|condition }} (here: {{ show(c.attribute, c.actual) }}){% if not loop.last %}, and {% endif %}{% endfor %}.</li>{% endfor %}</ul></details>{% endif %}
+</div>
+<aside>
+<h2>Server context</h2><p>{{ case.asset.note }}</p>
+<form class="stack"><input type="hidden" name="cve" value="{{ cve }}"><input type="hidden" name="asset" value="{{ asset }}">
+{% for k, opts in options.items() %}<label>{{ k|label }}<select name="{{ k }}"{% if k in changed %} class="edited"{% endif %}>{% for o in opts %}<option{% if chosen[k] == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>{% endfor %}
+<button>Try this context</button></form>
+<h2>Vulnerability</h2>
+<dl><dt>CVSS</dt><dd>{{ case.vuln.cvss }} {{ wm.rating }}</dd><dt>Exploited (KEV)</dt><dd>{{ 'Yes, added ' ~ case.vuln.kevAdded if case.vuln.inKEV else 'Not listed' }}</dd>
+<dt>Weakness</dt><dd>{{ case.cwe|join(', ') or 'None listed' }}</dd><dt>Vector</dt><dd class="wrap">{{ case.vuln.vector }}</dd></dl>
+<p>{{ case.vuln.description|truncate(420) }} <a href="https://nvd.nist.gov/vuln/detail/{{ cve }}" rel="noreferrer">NVD</a></p>
+</aside></div>
+{% endif %}{% endblock %}

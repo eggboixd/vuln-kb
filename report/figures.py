@@ -1,0 +1,58 @@
+"""Draw the report figures: ontology diagram and agreement chart."""
+import json
+from pathlib import Path
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
+
+HERE = Path(__file__).resolve().parent
+plt.rcParams["font.family"] = "Times New Roman"
+
+fig, ax = plt.subplots(figsize=(9, 4))
+W, H = 2.45, .56
+BOX = {"Weakness": (0, 4.2), "Vulnerability": (4.0, 4.2), "RemediationMethod": (8.0, 4.2),
+       "Product": (0, 2.8), "Finding": (4.0, 2.8), "Decision": (8.0, 2.8), "Control": (12.0, 2.8),
+       "Asset": (4.0, 1.4), "Rule": (8.0, 1.4), "Source": (12.0, 1.4), "Condition": (12.0, .3)}
+COLOR = {"Finding": "#fde9c9", "Decision": "#fde9c9", "Rule": "#dcebf8", "Condition": "#dcebf8", "Source": "#dcebf8"}
+for n, (x, y) in BOX.items():
+    ax.add_patch(FancyBboxPatch((x - W/2, y - H/2), W, H, boxstyle="round,pad=0.02", fc=COLOR.get(n, "#eef1f4"), ec="#333", lw=.9))
+    ax.text(x, y, n, ha="center", va="center", fontsize=9.5)
+
+
+def link(name, p, q, dx=0.0, dy=.16, ha="center"):
+    ax.annotate("", q, p, arrowprops=dict(arrowstyle="-|>", color="#444", lw=.9, shrinkA=0, shrinkB=0))
+    ax.text((p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy, name, ha=ha, va="center", fontsize=8.5, style="italic", color="#333")
+
+
+def side(n, sx, sy):
+    return BOX[n][0] + sx * (W / 2 + .03), BOX[n][1] + sy * (H / 2 + .03)
+
+
+link("hasWeakness", side("Vulnerability", -1, 0), side("Weakness", 1, 0))
+link("addresses", side("RemediationMethod", -1, 0), side("Vulnerability", 1, 0))
+link("affects", side("Vulnerability", -1, -.8), side("Product", 1, .8), -.1, .2, "right")
+link("runs", side("Asset", -1, .5), side("Product", 1, -.8), -.1, -.2, "right")
+link("ofVulnerability", side("Finding", 0, 1), side("Vulnerability", 0, -1), .1, 0, "left")
+link("onAsset", side("Finding", 0, -1), side("Asset", 0, 1), .1, 0, "left")
+link("hasDecision", side("Finding", 1, 0), side("Decision", -1, 0))
+link("usesMethod", side("Decision", 0, 1), side("RemediationMethod", 0, -1), .1, 0, "left")
+link("firedRule", side("Decision", 0, -1), side("Rule", 0, 1), .1, 0, "left")
+link("recommends", side("Decision", 1, 0), side("Control", -1, 0))
+link("cites", side("Rule", 1, 0), side("Source", -1, 0))
+link("hasCondition", side("Rule", 1, -.8), side("Condition", -1, 0), -.15, -.2, "right")
+ax.set_xlim(-1.3, 13.3); ax.set_ylim(-.1, 4.6); ax.set_aspect("equal"); ax.axis("off")
+fig.savefig(HERE / "img" / "ontology.png", dpi=220, bbox_inches="tight")
+
+r = json.loads((HERE.parent / "evaluation" / "results.json").read_text())["against_bod"]
+names = [("cvss_only", "CVSS rating only"), ("no_context", "VulnKB without server context"),
+         ("proposal_context", "VulnKB with proposal context (R1-R3)"), ("vulnkb", "VulnKB")]
+fig, ax = plt.subplots(figsize=(7.2, 2.3))
+for i, (k, n) in enumerate(names):
+    v, (lo, hi) = r[k]["agreement"] * 100, [100 * c for c in r[k]["ci95"]]
+    ax.barh(i, v, color="#0b5cad" if k == "vulnkb" else "#a9b6c4", height=.6)
+    ax.errorbar(v, i, xerr=[[v - lo], [hi - v]], color="#222", capsize=3, lw=1)
+    ax.text(1.5, i, f"{v:.1f}%", va="center", color="white" if k == "vulnkb" else "black", fontsize=11)
+ax.axvline(80, color="#a4161a", ls="--", lw=1); ax.text(80, 3.5, "target 80%", color="#a4161a", ha="center", fontsize=10)
+ax.set_yticks(range(4), [n for _, n in names], fontsize=11); ax.set_xlim(0, 100); ax.set_xlabel("Agreement with CISA BOD 26-04 (%), with 95% interval")
+ax.spines[["top", "right"]].set_visible(False)
+fig.savefig(HERE / "img" / "agreement.png", dpi=220, bbox_inches="tight")

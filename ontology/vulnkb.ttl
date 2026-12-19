@@ -1,0 +1,63 @@
+@prefix : <http://vulnkb.local/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://vulnkb.local/ontology> a owl:Ontology ;
+    rdfs:label "VulnKB ontology" ;
+    rdfs:comment "Domain model for context-aware vulnerability remediation. Opens in Protege." .
+
+# ---------- Classes ----------
+:Vulnerability a owl:Class ; rdfs:label "Vulnerability" ; rdfs:comment "A publicly known vulnerability identified by a CVE ID." .
+:ExploitedVulnerability a owl:Class ; rdfs:subClassOf :Vulnerability ; rdfs:label "ExploitedVulnerability" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Vulnerability [ a owl:Restriction ; owl:onProperty :inKEV ; owl:hasValue true ] ) ] ;
+    rdfs:comment "A vulnerability listed in the CISA Known Exploited Vulnerabilities catalogue." .
+:Weakness a owl:Class ; rdfs:label "Weakness" ; rdfs:comment "A CWE weakness type." .
+:Product a owl:Class ; rdfs:label "Product" ; rdfs:comment "Software that can run on an asset." .
+:Asset a owl:Class ; rdfs:label "Asset" ; rdfs:comment "A server owned by the organisation, with its context." .
+:Finding a owl:Class ; rdfs:label "Finding" ; rdfs:comment "One vulnerability present on one asset: the case to decide." .
+:RemediationMethod a owl:Class ; rdfs:label "RemediationMethod" ; rdfs:comment "An entry in the remediation library." .
+:Patch a owl:Class ; rdfs:subClassOf :RemediationMethod ; rdfs:label "Patch" .
+:Workaround a owl:Class ; rdfs:subClassOf :RemediationMethod ; rdfs:label "Workaround" .
+:Control a owl:Class ; rdfs:label "Control" ; rdfs:comment "A general action or compensating control, independent of any one CVE." .
+:Rule a owl:Class ; rdfs:label "Rule" ; rdfs:comment "An IF-THEN production rule." .
+:Condition a owl:Class ; rdfs:label "Condition" .
+:Source a owl:Class ; rdfs:label "Source" ; rdfs:comment "The document a rule is based on." .
+:Decision a owl:Class ; rdfs:label "Decision" ; rdfs:comment "The stored result of inference for one finding." .
+[] a owl:AllDisjointClasses ; owl:members ( :Vulnerability :Weakness :Product :Asset :Finding :RemediationMethod :Control :Rule :Condition :Source :Decision ) .
+
+# ---------- Object properties ----------
+:ofVulnerability a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "ofVulnerability" ; rdfs:domain :Finding ; rdfs:range :Vulnerability .
+:onAsset a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "onAsset" ; rdfs:domain :Finding ; rdfs:range :Asset .
+:runs a owl:ObjectProperty ; rdfs:label "runs" ; rdfs:domain :Asset ; rdfs:range :Product .
+:affects a owl:ObjectProperty ; rdfs:label "affects" ; rdfs:domain :Vulnerability ; rdfs:range :Product .
+:hasWeakness a owl:ObjectProperty ; rdfs:label "hasWeakness" ; rdfs:domain :Vulnerability ; rdfs:range :Weakness .
+:addresses a owl:ObjectProperty ; rdfs:label "addresses" ; rdfs:domain :RemediationMethod ; rdfs:range :Vulnerability .
+:hasCondition a owl:ObjectProperty ; rdfs:label "hasCondition" ; rdfs:domain :Rule ; rdfs:range :Condition .
+:cites a owl:ObjectProperty ; rdfs:label "cites" ; rdfs:domain :Rule ; rdfs:range :Source .
+:hasDecision a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "hasDecision" ; rdfs:domain :Finding ; rdfs:range :Decision .
+:firedRule a owl:ObjectProperty ; rdfs:label "firedRule" ; rdfs:domain :Decision ; rdfs:range :Rule .
+:recommends a owl:ObjectProperty ; rdfs:label "recommends" ; rdfs:domain :Decision ; rdfs:range :Control .
+:usesMethod a owl:ObjectProperty ; rdfs:label "usesMethod" ; rdfs:domain :Decision ; rdfs:range :RemediationMethod .
+
+# ---------- Datatype properties ----------
+:cvss a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "cvss" ; rdfs:domain :Vulnerability ; rdfs:range xsd:decimal .
+:vector a owl:DatatypeProperty ; rdfs:label "vector" ; rdfs:domain :Vulnerability ; rdfs:range xsd:string .
+:inKEV a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "inKEV" ; rdfs:domain :Vulnerability ; rdfs:range xsd:boolean .
+:networkFacing a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "networkFacing" ; rdfs:domain :Asset ; rdfs:range xsd:boolean ;
+    rdfs:comment "True if the server accepts connections from outside its own network segment." .
+:ipType a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "ipType" ; rdfs:domain :Asset ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "public" "private" ) ] .
+:hosting a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "hosting" ; rdfs:domain :Asset ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "cloud" "on-prem" ) ] .
+:publishedBy a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "publishedBy" ; rdfs:domain :Asset ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "none" "load-balancer" "reverse-proxy" ) ] ;
+    rdfs:comment "What, if anything, publishes a private asset to the internet." .
+:accessLimit a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "accessLimit" ; rdfs:domain :Asset ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "none" "vpn" "allow-list" ) ] ;
+    rdfs:comment "What, if anything, restricts who can connect." .
+:criticality a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "criticality" ; rdfs:domain :Asset ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "low" "medium" "high" ) ] .
+:priority a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "priority" ; rdfs:domain :Decision ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "P1" "P2" "P3" "P4" ) ] .
+:deadline a owl:DatatypeProperty ; rdfs:label "deadline" ; rdfs:domain :Decision ; rdfs:range xsd:string .

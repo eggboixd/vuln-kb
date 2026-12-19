@@ -1,0 +1,15 @@
+# VulnKB database. Separate from other Neo4j containers: ports 7476 / 7689.
+services:
+  neo4j:
+    image: neo4j:2026.10.1
+    container_name: vulnkb-neo4j
+    ports: ["127.0.0.1:7476:7474", "127.0.0.1:7689:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/vulnkb-local        # local demo password only
+      NEO4J_dbms_security_procedures_unrestricted: "n10s.*"
+      NEO4J_server_memory_heap_max__size: 1G
+    volumes:
+      - vulnkb-data:/data
+      - ./neo4j_plugins:/plugins            # neosemantics (n10s) 2025.06.1
+volumes:
+  vulnkb-data:

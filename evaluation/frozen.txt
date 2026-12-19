@@ -1,0 +1,9 @@
+2026-12-18T23:03:19+07:00
+8eb1993ea414ca03c82d379ce508e8dd735edb521a44e88f08ae366bbf2f71fa *rules/rules.yaml
+1570ad449f1bdc632ce9b4758f2ef85307ce54292ceb0e1b81d4e51c7b5cba04 *data/assets.json
+369d02e39878c7c99b60a5613d4176f91aa6a9d968884db65eed205d03ac2d7b *data/vulnerabilities.json
+dd1dfe551b69447da71fce5a8c2ed648067934850477519ab29321efbdc9eb24 *data/reference/labels.json
+
+After the held-out run the priority rules were renamed P1-P11 -> R1-R11 (labels only).
+Re-run gave a byte-identical cases.csv. Hash after renaming:
+5f4026f37c130f6ac3a054ccf16850fa65bcfc49c7d83645482973ac92dfec0c *rules/rules.yaml

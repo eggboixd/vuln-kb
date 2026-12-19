@@ -1,0 +1,11 @@
+# Keep LF everywhere so files match the hashes in evaluation/frozen.txt
+* text=auto eol=lf
+*.pptx binary
+*.pdf binary
+*.jar binary
+*.png binary
+*.jpg binary
+# Frozen evaluation inputs: store byte-for-byte so they match evaluation/frozen.txt
+data/assets.json -text
+data/vulnerabilities.json -text
+data/reference/labels.json -text

@@ -1,0 +1,65 @@
+# VulnKB rule base. Edit here, then run: python -m vulnkb.load
+# Higher salience fires first, so a rule with an empty "if" is the default of its stage.
+sources:
+  CVSS: {title: "CVSS v3.1 Specification, qualitative severity rating scale (FIRST)", url: "https://www.first.org/cvss/v3.1/specification-document"}
+  BOD26-04: {title: "CISA BOD 26-04, Prioritizing Security Updates Based on Risk, Table 1 (June 2026)", url: "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk"}
+  SSVC: {title: "SSVC, Stakeholder-Specific Vulnerability Categorization (CERT/CC)", url: "https://certcc.github.io/SSVC/"}
+  SP800-40: {title: "NIST SP 800-40 Rev. 4, Guide to Enterprise Patch Management Planning", url: "https://csrc.nist.gov/pubs/sp/800/40/r4/final"}
+  TEAM: {title: "Team decision, to be confirmed in the team workshop", url: ""}
+
+rules:
+  # ---- Stage 1: severity rating ----
+  - {id: S1, stage: rating, salience: 100, if: ["cvss >= 9.0"], then: "rating = Critical", because: "a CVSS score of 9.0 or more is rated Critical", source: CVSS}
+  - {id: S2, stage: rating, salience: 100, if: ["cvss >= 7.0", "cvss < 9.0"], then: "rating = High", because: "a CVSS score from 7.0 to 8.9 is rated High", source: CVSS}
+  - {id: S3, stage: rating, salience: 100, if: ["cvss >= 4.0", "cvss < 7.0"], then: "rating = Medium", because: "a CVSS score from 4.0 to 6.9 is rated Medium", source: CVSS}
+  - {id: S4, stage: rating, salience: 100, if: ["cvss < 4.0"], then: "rating = Low", because: "a CVSS score below 4.0 is rated Low", source: CVSS}
+
+  # ---- Stage 2: exposure of the asset ----
+  - {id: E1, stage: exposure, salience: 95, if: ["networkFacing = true", "ipType = public", "accessLimit = none"], then: "exposure = High", because: "the asset is network-facing on a public IP with no access limit, so anyone on the internet can reach it", source: BOD26-04}
+  - {id: E2, stage: exposure, salience: 95, if: ["networkFacing = true", "publishedBy in [load-balancer, reverse-proxy]", "accessLimit = none"], then: "exposure = High", because: "a load balancer or reverse proxy publishes the asset to the internet, even though its own IP is private", source: BOD26-04}
+  - {id: E3, stage: exposure, salience: 94, if: ["networkFacing = true"], then: "exposure = Medium", because: "the asset is reachable from other networks, but not by everyone on the internet", source: SSVC}
+  - {id: E4, stage: exposure, salience: 94, if: ["networkFacing = false"], then: "exposure = Low", because: "the asset accepts connections from its own segment only", source: SSVC}
+
+  # ---- Stage 3: what an attacker can do ----
+  - {id: X1, stage: attack, salience: 91, if: ["cwe includes any of [CWE-119, CWE-120, CWE-121, CWE-122, CWE-190, CWE-416, CWE-787, CWE-824]"], then: "automatable = no", because: "memory corruption bugs usually need per-target tuning, so attacks are hard to automate", source: SSVC}
+  - {id: X2, stage: attack, salience: 90, if: ["AV = N", "AC = L", "PR = N", "UI = N"], then: "automatable = yes", because: "the attack works over the network with low complexity, no login and no user action, so it can be scripted at scale", source: SSVC}
+  - {id: X3, stage: attack, salience: 89, if: [], then: "automatable = no", because: "nothing shows that the attack can be fully automated", source: SSVC}
+  - {id: T1, stage: attack, salience: 90, if: ["C = H", "I = H"], then: "impact = total", because: "the attacker can read and change everything, which amounts to total control", source: SSVC}
+  - {id: T2, stage: attack, salience: 89, if: [], then: "impact = partial", because: "the attacker gains limited control only", source: SSVC}
+
+  # ---- Stage 4: priority ----
+  - {id: R1, stage: priority, salience: 80, if: ["inKEV = true", "exposure = High", "automatable = yes"], then: "priority = P1", because: "it is already exploited, reachable from the internet and automatable", source: BOD26-04}
+  - {id: R2, stage: priority, salience: 80, if: ["inKEV = true", "exposure = High", "impact = total"], then: "priority = P1", because: "it is already exploited, reachable from the internet and gives total control", source: BOD26-04}
+  - {id: R3, stage: priority, salience: 80, if: ["inKEV = true", "automatable = yes", "impact = total"], then: "priority = P1", because: "it is already exploited, automatable and gives total control, even on an internal asset", source: BOD26-04}
+  - {id: R4, stage: priority, salience: 80, if: ["exposure = High", "automatable = yes", "impact = total"], then: "priority = P1", because: "the asset is exposed to an automatable attack that gives total control", source: BOD26-04}
+  - {id: R5, stage: priority, salience: 70, if: ["inKEV = true"], then: "priority = P2", because: "it is known to be exploited in the wild", source: BOD26-04}
+  - {id: R6, stage: priority, salience: 70, if: ["exposure = High", "automatable = yes"], then: "priority = P2", because: "the asset is exposed to an automatable attack", source: BOD26-04}
+  - {id: R7, stage: priority, salience: 70, if: ["exposure = High", "impact = total"], then: "priority = P2", because: "the asset is exposed to an attack that gives total control", source: BOD26-04}
+  - {id: R8, stage: priority, salience: 60, if: ["exposure = High"], then: "priority = P3", because: "the asset is exposed, but the attack is neither automatable nor total", source: BOD26-04}
+  - {id: R9, stage: priority, salience: 60, if: ["automatable = yes"], then: "priority = P3", because: "the asset is not exposed, but the attack could be automated from inside", source: BOD26-04}
+  - {id: R10, stage: priority, salience: 60, if: ["exposure = Medium", "criticality = high", "rating in [Critical, High]"], then: "priority = P3", because: "a severe flaw on a business-critical asset should not wait for the next upgrade", source: SSVC}
+  - {id: R11, stage: priority, salience: 50, if: [], then: "priority = P4", because: "no rule found a reason to act sooner", source: BOD26-04}
+
+  # ---- Stage 5: deadline ----
+  - {id: D1, stage: deadline, salience: 40, if: ["priority = P1"], then: "deadline = 3 days", because: "P1 findings are fixed within 3 days", source: BOD26-04}
+  - {id: D2, stage: deadline, salience: 40, if: ["priority = P2"], then: "deadline = 14 days", because: "P2 findings are fixed within 14 days", source: BOD26-04}
+  - {id: D3, stage: deadline, salience: 40, if: ["priority = P3"], then: "deadline = 60 days", because: "P3 findings are fixed within 60 days", source: BOD26-04}
+  - {id: D4, stage: deadline, salience: 40, if: ["priority = P4"], then: "deadline = Next system upgrade", because: "P4 findings can wait for the next system upgrade", source: BOD26-04}
+
+  # ---- Stage 6: actions ----
+  - {id: A1, stage: action, salience: 30, if: ["patchAvailable = true"], then: "action = apply-patch", because: "the remediation library holds a patch for this CVE", source: SP800-40}
+  - {id: A2, stage: action, salience: 30, if: ["patchAvailable = false", "workaroundAvailable = true"], then: "action = apply-workaround", because: "there is no patch in the library, but there is a vendor workaround", source: SP800-40}
+  - {id: A3, stage: action, salience: 30, if: ["patchAvailable = false", "workaroundAvailable = false"], then: "action = research-fix", because: "the remediation library has no method for this CVE", source: TEAM}
+  - {id: A4, stage: action, salience: 25, if: ["priority in [P1, P2]", "hosting = cloud", "exposure != Low"], then: "action = tighten-security-group", because: "a cloud asset can be shielded at once while the fix is prepared", source: SP800-40}
+  - {id: A5, stage: action, salience: 25, if: ["priority in [P1, P2]", "hosting = on-prem", "exposure != Low"], then: "action = tighten-firewall", because: "an on-premises asset can be shielded at once while the fix is prepared", source: SP800-40}
+  - {id: A6, stage: action, salience: 28, if: ["priority = P1", "patchAvailable = false"], then: "action = isolate-asset", because: "an urgent finding without a patch should not stay reachable", source: SP800-40}
+  - {id: A7, stage: action, salience: 27, if: ["priority = P1", "inKEV = true", "impact = total"], then: "action = forensic-triage", because: "the flaw is exploited in the wild and gives total control, so the asset may already be compromised", source: BOD26-04}
+
+controls:
+  apply-patch: {title: "Apply the patch", detail: "Install the fixed version listed in the remediation library, then verify."}
+  apply-workaround: {title: "Apply the vendor workaround", detail: "Follow the vendor mitigation and watch for a patch."}
+  research-fix: {title: "Research a fix", detail: "Check the vendor advisory, then add the method to the remediation library."}
+  tighten-security-group: {title: "Tighten the cloud security group", detail: "Limit inbound access to known sources until the fix is in place."}
+  tighten-firewall: {title: "Tighten the firewall", detail: "Limit inbound access at the firewall or VLAN boundary until the fix is in place."}
+  isolate-asset: {title: "Isolate the asset", detail: "Take the service off the network, or disable the affected feature."}
+  forensic-triage: {title: "Check for compromise", detail: "Review logs and indicators of compromise before and after fixing."}
