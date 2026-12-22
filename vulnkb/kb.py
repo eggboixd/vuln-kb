@@ -3,7 +3,7 @@ import os
 from neo4j import GraphDatabase
 from .engine import infer
 
-URI = os.environ.get("VULNKB_URI", "bolt://localhost:7689")
+URI = os.environ.get("VULNKB_URI", "bolt://127.0.0.1:7689")
 AUTH = (os.environ.get("VULNKB_USER", "neo4j"), os.environ.get("VULNKB_PASSWORD", "vulnkb-local"))
 _driver = None
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Network{% endblock %}
+{% block main %}<h1>How an attacker could move</h1>
+<p class="lead">Graph analysis with Neo4j GDS on the simulated server network. It adds to the rule-based priorities and does not change them.</p>
+<form class="row"><label>Target server<select name="target" onchange="this.form.submit()">{% for s in servers|sort(attribute='id') %}<option value="{{ s.id }}"{% if s.id == target %} selected{% endif %}>{{ s.id }} · {{ s.name }}</option>{% endfor %}</select></label><noscript><button>Show</button></noscript></form>
+{% if path %}<p class="note"><strong>Easiest attack path to {{ target }}, cost {{ by_id[target].attackCost|int }}:</strong> internet{% for n in path[1:] %} → {{ n }} (<a href="{{ url_for('case', cve=by_id[n].stepCve, asset=n) }}">{{ by_id[n].stepCve }}</a>){% endfor %}</p>
+{% else %}<p class="note"><strong>{{ target }} cannot be reached from the internet</strong> through the links in this network.</p>{% endif %}
+<div class="scroll"><svg class="net" viewBox="0 0 {{ map.width }} {{ map.height }}" role="img" aria-label="Server network with the attack path to {{ target }}">
+<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" class="head"/></marker><marker id="arrOn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L8,4L0,8z" class="headOn"/></marker></defs>
+{% for e in map.edges %}<path d="{{ e.d }}"{% if e.on %} class="on"{% endif %} marker-end="url(#{{ 'arrOn' if e.on else 'arr' }})"/>{% endfor %}
+{% for n in map.nodes %}<g class="{{ 'on' if n.on }}{{ ' start' if not n.s }}"><rect x="{{ n.x }}" y="{{ n.y }}" width="{{ map.w }}" height="{{ map.h }}" rx="5"/><text x="{{ n.x+10 }}" y="{{ n.y+19 }}">{{ n.id }}</text><text class="k" x="{{ n.x+10 }}" y="{{ n.y+36 }}">{% if n.s %}betweenness {{ '%.1f'|format(n.s.betweenness) }}{% else %}entry point{% endif %}</text></g>{% endfor %}
+</svg></div>
+<h2>Which servers matter most to an attacker</h2>
+<div class="scroll"><table><thead><tr><th>Server</th><th>Criticality</th><th class="num">P1 findings</th><th class="num">Attack cost</th><th class="num">Betweenness</th><th class="num">PageRank</th><th class="num">Segment</th><th style="padding-left:28px">Fixing it cuts the attacker off from</th></tr></thead><tbody>
+{% for s in servers %}<tr><td><a href="{{ url_for('network_page', target=s.id) }}">{{ s.id }}</a><small>{{ s.name }}</small></td><td>{{ s.criticality }}</td><td class="num">{{ s.p1 }}</td><td class="num">{{ s.attackCost|int if s.attackCost is not none else 'not reachable' }}</td><td class="num">{{ '%.1f'|format(s.betweenness) }}</td><td class="num">{{ '%.3f'|format(s.pageRank) }}</td><td class="num">{{ s.segment }}</td><td style="padding-left:28px">{{ s.cutsOff|join(', ') or '–' }}</td></tr>{% endfor %}</tbody></table></div>
+<p>Attack cost adds 1 to 3 per server entered, from its easiest finding. Betweenness counts how often a server lies on the cheapest paths between others. PageRank shows where an attack from the internet tends to arrive.</p>
+{% endblock %}

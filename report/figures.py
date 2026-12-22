@@ -12,7 +12,7 @@ fig, ax = plt.subplots(figsize=(9, 4))
 W, H = 2.45, .56
 BOX = {"Weakness": (0, 4.2), "Vulnerability": (4.0, 4.2), "RemediationMethod": (8.0, 4.2),
        "Product": (0, 2.8), "Finding": (4.0, 2.8), "Decision": (8.0, 2.8), "Control": (12.0, 2.8),
-       "Asset": (4.0, 1.4), "Rule": (8.0, 1.4), "Source": (12.0, 1.4), "Condition": (12.0, .3)}
+       "Asset": (4.0, 1.4), "Rule": (8.0, 1.4), "Source": (12.0, 1.4), "Condition": (12.0, .3), "EntryPoint": (0, .3)}
 COLOR = {"Finding": "#fde9c9", "Decision": "#fde9c9", "Rule": "#dcebf8", "Condition": "#dcebf8", "Source": "#dcebf8"}
 for n, (x, y) in BOX.items():
     ax.add_patch(FancyBboxPatch((x - W/2, y - H/2), W, H, boxstyle="round,pad=0.02", fc=COLOR.get(n, "#eef1f4"), ec="#333", lw=.9))
@@ -40,10 +40,26 @@ link("firedRule", side("Decision", 0, -1), side("Rule", 0, 1), .1, 0, "left")
 link("recommends", side("Decision", 1, 0), side("Control", -1, 0))
 link("cites", side("Rule", 1, 0), side("Source", -1, 0))
 link("hasCondition", side("Rule", 1, -.8), side("Condition", -1, 0), -.15, -.2, "right")
+link("canReach", side("EntryPoint", 1, .5), side("Asset", -1, -.8), .1, -.2, "left")
+ax.annotate("", (BOX["Asset"][0] - .5, 1.4 - H/2 - .03), (BOX["Asset"][0] + .5, 1.4 - H/2 - .03),
+            arrowprops=dict(arrowstyle="-|>", color="#444", lw=.9, shrinkA=0, shrinkB=0, connectionstyle="arc3,rad=-.9"))
+ax.text(BOX["Asset"][0] + .75, .72, "canReach", fontsize=8.5, style="italic", color="#333", va="center")
 ax.set_xlim(-1.3, 13.3); ax.set_ylim(-.1, 4.6); ax.set_aspect("equal"); ax.axis("off")
 fig.savefig(HERE / "img" / "ontology.png", dpi=220, bbox_inches="tight")
 
 r = json.loads((HERE.parent / "evaluation" / "results.json").read_text())["against_bod"]
+fo = json.loads((HERE.parent / "evaluation" / "fix_order.json").read_text(encoding="utf-8"))
+fig, ax = plt.subplots(figsize=(7.2, 3.3))
+for k, n, c, ls, m in [("attackCost", "Attack cost (GDS)", "#0b5cad", "-", "o"), ("betweenness", "Betweenness (GDS)", "#d97706", "-", "s"),
+                       ("cutsOff", "Servers cut off (GDS)", "#2f855a", "-", "^"), ("pageRank", "PageRank (GDS)", "#7b4fa3", "-", "D"),
+                       ("cvss", "Highest CVSS", "#444", "--", None), ("p1", "Number of P1 findings", "#a4161a", "--", None), ("random", "Random", "#999", ":", None)]:
+    ax.plot(fo["methods"][k]["curve"], color=c, ls=ls, marker=m, ms=3.5, lw=1.5, label=n)
+ax.plot(fo["best"]["curve"], color="black", lw=.9, label="Best possible")
+ax.set_xlabel("Servers fixed", fontsize=11); ax.set_ylabel("Servers still reachable", fontsize=11)
+ax.set_xlim(0, 14); ax.set_ylim(0, 13.4); ax.set_xticks(range(0, 15, 2)); ax.legend(frameon=False, fontsize=9.5)
+ax.spines[["top", "right"]].set_visible(False)
+fig.savefig(HERE / "img" / "fixorder.png", dpi=220, bbox_inches="tight")
+
 names = [("cvss_only", "CVSS rating only"), ("no_context", "VulnKB without server context"),
          ("proposal_context", "VulnKB with proposal context (R1-R3)"), ("vulnkb", "VulnKB")]
 fig, ax = plt.subplots(figsize=(7.2, 2.3))

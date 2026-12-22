@@ -7,7 +7,7 @@
 </head>
 <body>
 <header><a class="brand" href="{{ url_for('queue') }}">VulnKB</a>
-<nav>{% for ep, name in (('queue','Queue'),('case','Check a case'),('rules','Rules'),('evaluation','Evaluation')) %}
+<nav>{% for ep, name in (('queue','Queue'),('servers','Servers'),('case','Check a case'),('rules','Rules'),('network_page','Network'),('evaluation','Evaluation')) %}
 <a href="{{ url_for(ep) }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav></header>
 <main>{% block main %}{% endblock %}</main>
 </body></html>

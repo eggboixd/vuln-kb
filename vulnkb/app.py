@@ -2,7 +2,7 @@
 import json
 from flask import Flask, abort, redirect, render_template, request, url_for
 from neo4j.exceptions import DriverError, Neo4jError
-from . import kb
+from . import kb, network
 from .engine import infer, support, why_not
 from .evaluate import OUT, P
 from .rulebase import STAGES
@@ -97,6 +97,19 @@ def queue():
     return render_template("queue.html", rows=rows, counts=counts, assets=assets, total=total, p=p, a=a)
 
 
+@app.route("/servers")
+def servers():
+    rows = [dict(r) for r in kb.run("""
+        MATCH (a:Asset)
+        CALL (a) { MATCH (a)<-[:onAsset]-()-[:hasDecision]->(d) RETURN count(d) AS n, sum(CASE d.priority WHEN 'P1' THEN 1 ELSE 0 END) AS p1,
+                          min(d.exposure) AS exposure }
+        RETURN a{.*} AS a, [(a)-[:runs]->(p) | {name: p.name, n: COUNT { (p)<-[:affects]-(:Vulnerability) }}] AS software,
+               n, p1, exposure ORDER BY a.id""")]
+    for r in rows:
+        r["software"].sort(key=lambda s: s["name"])
+    return render_template("servers.html", rows=rows, total=sum(r["n"] for r in rows))
+
+
 @app.route("/case")
 def case():
     vulns = [dict(r) for r in kb.run("MATCH (v:Vulnerability)-[:affects]->(p:Product) "
@@ -143,6 +156,7 @@ def add_method():
               MERGE (m:RemediationMethod {id: 'RM-' + substring($cve, 4)}) SET m:Patch, m.summary = $s, m.url = $u
               MERGE (m)-[:addresses]->(v)""", cve=cve, s=summary, u=link)
     kb.decide_all()
+    network.analyse()
     return redirect(url_for("case", cve=cve, asset=asset))
 
 
@@ -159,7 +173,49 @@ def rules():
 def toggle(rid):
     if not kb.run("MATCH (r:Rule {id: $id}) SET r.enabled = NOT r.enabled RETURN r.id", id=rid):
         abort(404)
-    return redirect(url_for("rules", changed=kb.decide_all()["changed"], rule=rid))
+    changed = kb.decide_all()["changed"]
+    network.analyse()
+    return redirect(url_for("rules", changed=changed, rule=rid))
+
+
+# Fixed places on the network map: column, row. Unknown servers go to the last column.
+MAP = {"internet": (0, 2.5), "blog-01": (1, 0), "vpn-01": (1, 1), "forms-01": (1, 2), "lms-01": (1, 3), "web-01": (1, 4), "api-01": (1, 5),
+       "vc-01": (2, .5), "wiki-01": (2, 1.5), "mail-01": (3, 1.5), "db-01": (3, 2.5), "ci-01": (2, 3.5), "mon-01": (2, 4.5),
+       "cache-01": (3, 5), "lab-01": (3, 0)}
+
+
+def network_map(servers, links, path):
+    """Place servers and links for the SVG."""
+    w, h, dx, dy = 150, 46, 262, 78
+    info = {s["id"]: s for s in servers} | {"internet": None}
+    at = {n: MAP.get(n, (3, i)) for i, n in enumerate(info)}
+    nodes = [{"id": n, "x": at[n][0] * dx + 4, "y": at[n][1] * dy + 4, "s": s, "on": n in path} for n, s in info.items()]
+    steps, edges = set(zip(path, path[1:])), []
+    for l in links:
+        (ax, ay), (bx, by) = at[l["a"]], at[l["b"]]
+        x1, y1, x2, y2 = ax * dx + 4, ay * dy + 4 + h / 2, bx * dx + 4, by * dy + 4 + h / 2
+        if ax == bx:                                      # same column: a short curve on the right
+            x1, x2 = x1 + w, x2 + w
+            d = f"M{x1},{y1} C{x1+44},{y1} {x2+44},{y2} {x2+3},{y2}"
+        elif bx > ax:
+            x1 += w
+            d = f"M{x1},{y1} C{x1+56},{y1} {x2-56},{y2} {x2-3},{y2}"
+        else:                                             # back towards the internet side
+            x2 += w
+            d = f"M{x1},{y1+9} C{x1-56},{y1+9} {x2+56},{y2+9} {x2+3},{y2+9}"
+        edges.append({"d": d, "on": (l["a"], l["b"]) in steps})
+    edges.sort(key=lambda e: e["on"])
+    return {"nodes": nodes, "edges": edges, "w": w, "h": h, "width": 3 * dx + w + 8, "height": 5 * dy + h + 8}
+
+
+@app.route("/network")
+def network_page():
+    servers = network.servers()
+    by_id = {s["id"]: s for s in servers}
+    target = request.args.get("target") if request.args.get("target") in by_id else "db-01" if "db-01" in by_id else servers[0]["id"]
+    path = by_id[target]["attackPath"] or []
+    return render_template("network.html", servers=servers, by_id=by_id, target=target, path=path,
+                           map=network_map(servers, network.links(), path))
 
 
 @app.route("/evaluation")

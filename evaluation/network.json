@@ -1,0 +1,448 @@
+{
+ "servers": [
+  {
+   "id": "vpn-01",
+   "name": "VPN gateway",
+   "criticality": "high",
+   "stepCost": 1,
+   "stepCve": "CVE-2024-55591",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "vpn-01"
+   ],
+   "betweenness": 4.0,
+   "pageRank": 0.0196,
+   "segment": 1,
+   "cutsOff": [
+    "ci-01",
+    "mon-01",
+    "vc-01",
+    "wiki-01"
+   ],
+   "p1": 2
+  },
+  {
+   "id": "vc-01",
+   "name": "Virtualisation manager",
+   "criticality": "high",
+   "stepCost": 1,
+   "stepCve": "CVE-2026-123890",
+   "attackCost": 2.0,
+   "attackPath": [
+    "internet",
+    "vpn-01",
+    "vc-01"
+   ],
+   "betweenness": 3.5,
+   "pageRank": 0.0048,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 2
+  },
+  {
+   "id": "ci-01",
+   "name": "Build server",
+   "criticality": "medium",
+   "stepCost": 1,
+   "stepCve": "CVE-2017-1000353",
+   "attackCost": 2.0,
+   "attackPath": [
+    "internet",
+    "vpn-01",
+    "ci-01"
+   ],
+   "betweenness": 3.0,
+   "pageRank": 0.0048,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 3
+  },
+  {
+   "id": "api-01",
+   "name": "Mobile app API",
+   "criticality": "medium",
+   "stepCost": 1,
+   "stepCve": "CVE-2021-44228",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "api-01"
+   ],
+   "betweenness": 2.0,
+   "pageRank": 0.0323,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 7
+  },
+  {
+   "id": "web-01",
+   "name": "Public portal",
+   "criticality": "high",
+   "stepCost": 1,
+   "stepCve": "CVE-2012-1823",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "web-01"
+   ],
+   "betweenness": 2.0,
+   "pageRank": 0.0227,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 4
+  },
+  {
+   "id": "forms-01",
+   "name": "Admission forms",
+   "criticality": "medium",
+   "stepCost": 1,
+   "stepCve": "CVE-2020-1938",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "forms-01"
+   ],
+   "betweenness": 0.5,
+   "pageRank": 0.0206,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 9
+  },
+  {
+   "id": "lms-01",
+   "name": "Learning platform",
+   "criticality": "high",
+   "stepCost": 1,
+   "stepCve": "CVE-2012-1823",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "lms-01"
+   ],
+   "betweenness": 0.5,
+   "pageRank": 0.0206,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 8
+  },
+  {
+   "id": "wiki-01",
+   "name": "Internal wiki",
+   "criticality": "medium",
+   "stepCost": 1,
+   "stepCve": "CVE-2022-26134",
+   "attackCost": 2.0,
+   "attackPath": [
+    "internet",
+    "vpn-01",
+    "wiki-01"
+   ],
+   "betweenness": 0.5,
+   "pageRank": 0.0058,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 3
+  },
+  {
+   "id": "cache-01",
+   "name": "Session cache",
+   "criticality": "medium",
+   "stepCost": 1,
+   "stepCve": "CVE-2022-0543",
+   "attackCost": 2.0,
+   "attackPath": [
+    "internet",
+    "web-01",
+    "cache-01"
+   ],
+   "betweenness": 0.0,
+   "pageRank": 0.0371,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 1
+  },
+  {
+   "id": "mail-01",
+   "name": "Mail server",
+   "criticality": "high",
+   "stepCost": 2,
+   "stepCve": "CVE-2018-8581",
+   "attackCost": 2.0,
+   "attackPath": [
+    "internet",
+    "mail-01"
+   ],
+   "betweenness": 0.0,
+   "pageRank": 0.0328,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 4
+  },
+  {
+   "id": "blog-01",
+   "name": "Faculty blog",
+   "criticality": "low",
+   "stepCost": 1,
+   "stepCve": "CVE-2016-10033",
+   "attackCost": 1.0,
+   "attackPath": [
+    "internet",
+    "blog-01"
+   ],
+   "betweenness": 0.0,
+   "pageRank": 0.0196,
+   "segment": 2,
+   "cutsOff": [],
+   "p1": 3
+  },
+  {
+   "id": "db-01",
+   "name": "Academic database",
+   "criticality": "high",
+   "stepCost": 2,
+   "stepCve": "CVE-2026-123158",
+   "attackCost": 3.0,
+   "attackPath": [
+    "internet",
+    "forms-01",
+    "db-01"
+   ],
+   "betweenness": 0.0,
+   "pageRank": 0.018,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 0
+  },
+  {
+   "id": "mon-01",
+   "name": "Monitoring dashboard",
+   "criticality": "low",
+   "stepCost": 2,
+   "stepCve": "CVE-2021-43798",
+   "attackCost": 3.0,
+   "attackPath": [
+    "internet",
+    "vpn-01",
+    "mon-01"
+   ],
+   "betweenness": 0.0,
+   "pageRank": 0.0024,
+   "segment": 1,
+   "cutsOff": [],
+   "p1": 0
+  },
+  {
+   "id": "lab-01",
+   "name": "Teaching lab server",
+   "criticality": "low",
+   "stepCost": 1,
+   "stepCve": "CVE-2012-1823",
+   "attackCost": null,
+   "attackPath": null,
+   "betweenness": 0.0,
+   "pageRank": 0.0,
+   "segment": 3,
+   "cutsOff": [],
+   "p1": 4
+  }
+ ],
+ "links": [
+  {
+   "a": "api-01",
+   "b": "cache-01",
+   "service": "Redis",
+   "reason": "The API keeps sessions in the cache, in the same cloud subnet.",
+   "cost": 1
+  },
+  {
+   "a": "ci-01",
+   "b": "api-01",
+   "service": "SSH",
+   "reason": "Deployment.",
+   "cost": 1
+  },
+  {
+   "a": "ci-01",
+   "b": "web-01",
+   "service": "SSH",
+   "reason": "Deployment.",
+   "cost": 1
+  },
+  {
+   "a": "forms-01",
+   "b": "db-01",
+   "service": "PostgreSQL",
+   "reason": "The admission forms have an interface in the database segment.",
+   "cost": 2
+  },
+  {
+   "a": "forms-01",
+   "b": "mail-01",
+   "service": "SMTP",
+   "reason": "Admission confirmations.",
+   "cost": 2
+  },
+  {
+   "a": "internet",
+   "b": "api-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "internet",
+   "b": "blog-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "internet",
+   "b": "forms-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "internet",
+   "b": "lms-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "internet",
+   "b": "mail-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 2
+  },
+  {
+   "a": "internet",
+   "b": "vpn-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "internet",
+   "b": "web-01",
+   "service": "internet",
+   "reason": "The rules inferred exposure = High.",
+   "cost": 1
+  },
+  {
+   "a": "lms-01",
+   "b": "db-01",
+   "service": "PostgreSQL",
+   "reason": "The learning platform has an interface in the database segment.",
+   "cost": 2
+  },
+  {
+   "a": "lms-01",
+   "b": "mail-01",
+   "service": "SMTP",
+   "reason": "Course notifications.",
+   "cost": 2
+  },
+  {
+   "a": "mon-01",
+   "b": "api-01",
+   "service": "Metrics",
+   "reason": "Collects metrics.",
+   "cost": 1
+  },
+  {
+   "a": "mon-01",
+   "b": "web-01",
+   "service": "Metrics",
+   "reason": "Collects metrics.",
+   "cost": 1
+  },
+  {
+   "a": "vc-01",
+   "b": "db-01",
+   "service": "VM management",
+   "reason": "Hosted on this virtualisation manager.",
+   "cost": 2
+  },
+  {
+   "a": "vc-01",
+   "b": "forms-01",
+   "service": "VM management",
+   "reason": "Hosted on this virtualisation manager.",
+   "cost": 1
+  },
+  {
+   "a": "vc-01",
+   "b": "lms-01",
+   "service": "VM management",
+   "reason": "Hosted on this virtualisation manager.",
+   "cost": 1
+  },
+  {
+   "a": "vc-01",
+   "b": "mail-01",
+   "service": "VM management",
+   "reason": "Hosted on this virtualisation manager.",
+   "cost": 2
+  },
+  {
+   "a": "vc-01",
+   "b": "wiki-01",
+   "service": "VM management",
+   "reason": "Hosted on this virtualisation manager.",
+   "cost": 1
+  },
+  {
+   "a": "vpn-01",
+   "b": "ci-01",
+   "service": "HTTPS",
+   "reason": "Developers reach the build server through the VPN.",
+   "cost": 1
+  },
+  {
+   "a": "vpn-01",
+   "b": "mon-01",
+   "service": "HTTPS",
+   "reason": "VPN traffic leaves from the allow-listed office address.",
+   "cost": 2
+  },
+  {
+   "a": "vpn-01",
+   "b": "vc-01",
+   "service": "HTTPS",
+   "reason": "Administrators reach the admin network through the VPN.",
+   "cost": 1
+  },
+  {
+   "a": "vpn-01",
+   "b": "wiki-01",
+   "service": "HTTPS",
+   "reason": "Staff reach the wiki through the VPN.",
+   "cost": 1
+  },
+  {
+   "a": "web-01",
+   "b": "api-01",
+   "service": "HTTPS",
+   "reason": "The portal calls the mobile API.",
+   "cost": 1
+  },
+  {
+   "a": "web-01",
+   "b": "cache-01",
+   "service": "Redis",
+   "reason": "The portal keeps sessions in the cache, in the same cloud subnet.",
+   "cost": 1
+  },
+  {
+   "a": "wiki-01",
+   "b": "mail-01",
+   "service": "SMTP",
+   "reason": "Page notifications.",
+   "cost": 2
+  }
+ ]
+}

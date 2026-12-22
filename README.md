@@ -2,6 +2,7 @@
 
 A knowledge-based system that decides which vulnerability to fix first, by when and how, and explains why.
 OWL ontology + 35 IF–THEN rules in Neo4j, a forward-chaining engine in Python, and a web interface.
+Neo4j Graph Data Science (GDS) analyses the network between the servers: attack paths, stepping stones and segments.
 
 ## Run it (PowerShell)
 
@@ -15,6 +16,8 @@ python -m venv .venv
 .venv\Scripts\python -m vulnkb.app
 ```
 
+The first start takes a minute or two while Neo4j copies the GDS plugin from its image.
+
 - Web app: http://127.0.0.1:5070
 - Neo4j Browser: http://localhost:7476, connect to `localhost:7689`, user `neo4j`, password `vulnkb-local` (local demo only)
 
@@ -22,7 +25,7 @@ python -m venv .venv
 
 ## Demo script (about 5 minutes)
 
-1. **Queue**: 201 findings ordered by priority. Filter by server.
+1. **Queue**: 201 findings ordered by priority. Filter by server. **Servers** lists the 14 simulated servers, their software and how a CVE is matched to them.
 2. **Check a case**: CVE-2023-0568 on `web-01` gives P2, 14 days. Show the graph and the rules.
 3. Same CVE on `lab-01` gives P4. Same score, different answer. Open "Why not P3 Medium?".
 4. On `web-01`, set *Access limit* to `vpn` and press **Try this context**.
@@ -33,17 +36,18 @@ python -m venv .venv
          q=(f)-[:hasDecision]->()-[:firedRule|recommends|usesMethod]->()
    RETURN p, q
    ```
-7. **Evaluation**: 83.3% agreement against 46.7% for CVSS alone.
+7. **Network**: easiest attack path to `db-01`. `vpn-01` has few P1 findings but the highest betweenness; fixing it cuts off four servers.
+8. **Evaluation**: 83.3% agreement against 46.7% for CVSS alone.
 
 ## Files
 
 | Path | Content |
 |---|---|
-| `report/VulnKB_Report.pdf` | Project report (source: `report.typ`, build: `report/build.py`) |
+| `report/VulnKB_Final_Report.pdf` | Project report (source: `report.typ`, build: `report/build.py`) |
 | `ontology/vulnkb.ttl` | Ontology, opens in Protégé |
 | `rules/rules.yaml` | Rule base; edit here, then reload |
-| `data/` | Vulnerabilities, simulated servers, reference tables and labels |
-| `vulnkb/` | Downloader, loader, engine, web app, evaluation |
+| `data/` | Vulnerabilities, simulated servers and network links (`network.json`), reference tables and labels |
+| `vulnkb/` | Downloader, loader, engine, network analysis (`network.py`), comparison of fixing orders (`compare.py`), web app, evaluation |
 | `tests/` | `.venv\Scripts\python -m unittest` |
 | `evaluation/` | Results, all test cases, hash of the frozen rules, blank labelling sheet |
 

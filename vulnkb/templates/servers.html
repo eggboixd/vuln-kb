@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Servers{% endblock %}
+{% block main %}<h1>The servers</h1>
+<p class="lead">{{ rows|length }} simulated servers, written by the project team. The vulnerabilities matched to them are real.</p>
+<p class="note"><strong>How a server gets a CVE:</strong> the NVD lists the software each CVE affects. If a server runs that software, the pair becomes a finding.
+For example, CVE-2023-0568 affects PHP and web-01 runs PHP, so web-01 has that finding. Matching is by product, not by version, so every server is assumed to run an affected version.</p>
+<div class="scroll"><table><thead><tr><th>Server</th><th>Software (CVEs in the knowledge base)</th><th>Network</th><th>Exposure</th><th>Criticality</th><th class="num">Findings</th><th class="num">P1</th></tr></thead><tbody>
+{% for r in rows %}<tr id="{{ r.a.id }}"><td><strong>{{ r.a.id }}</strong><small>{{ r.a.name }}</small></td>
+<td>{% for s in r.software %}{{ s.name }} ({{ s.n }}){{ ', ' if not loop.last }}{% endfor %}<small>{{ r.a.note }}</small></td>
+<td>{{ r.a.ipType }} IP, {{ r.a.hosting }}<small>{{ 'accepts connections from other network segments' if r.a.networkFacing else 'own network segment only' }}{% if r.a.publishedBy != 'none' %}, published by {{ r.a.publishedBy }}{% endif %}{% if r.a.accessLimit != 'none' %}, limited by {{ r.a.accessLimit }}{% endif %}</small></td>
+<td>{{ r.exposure }}</td><td>{{ r.a.criticality }}</td><td class="num"><a href="{{ url_for('queue', asset=r.a.id) }}">{{ r.n }}</a></td><td class="num">{{ r.p1 }}</td></tr>{% endfor %}</tbody></table></div>
+<p>The findings add up to {{ total }}. Exposure is not typed in: rules E1 to E4 infer it from the network details.</p>
+{% endblock %}

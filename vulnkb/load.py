@@ -4,7 +4,7 @@ Everything in the VulnKB database is replaced. It must be the dedicated containe
 from docker-compose.yml, never a shared database.
 """
 import json, sys, time
-from . import engine, kb, rulebase
+from . import engine, kb, network, rulebase
 from .fetch import DATA
 
 ONTOLOGY = DATA.parent / "ontology" / "vulnkb.ttl"
@@ -48,7 +48,7 @@ def main():
     kb.run("CALL n10s.graphconfig.init({handleVocabUris: 'IGNORE'}) YIELD param RETURN count(*)")
     r = kb.run("CALL n10s.onto.import.inline($ttl, 'Turtle')", ttl=ONTOLOGY.read_text(encoding="utf-8"))[0]
     print("ontology:", r["terminationStatus"], r["triplesLoaded"], "triples")
-    for label in ("Vulnerability", "Weakness", "Asset", "Finding", "RemediationMethod", "Control", "Rule", "Source", "Decision"):
+    for label in ("Vulnerability", "Weakness", "Asset", "Finding", "RemediationMethod", "Control", "Rule", "Source", "Decision", "EntryPoint"):
         kb.run(f"CREATE CONSTRAINT {label.lower()}_id IF NOT EXISTS FOR (n:{label}) REQUIRE n.id IS UNIQUE")
 
     # 2. Facts
@@ -84,6 +84,11 @@ def main():
 
     # 4. Inference
     print("inference:", kb.decide_all())
+
+    # 5. Network analysis (GDS). It reads the decisions and does not change them.
+    network.load_links()
+    top = network.analyse()[0]
+    print("network analysis: top stepping stone is", top["id"])
     bad = kb.consistency()
     print("ontology check:", bad or "consistent")
     for r in kb.run("MATCH (n) WHERE NOT n:Resource RETURN labels(n)[0] AS l, count(*) AS n ORDER BY l"):

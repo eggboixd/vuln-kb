@@ -1,0 +1,26 @@
+{
+ "comment": "Simulated network links between the 14 servers in assets.json. A link means the first server can open a connection to the second. Links from the internet are not listed: they follow from the exposure that the rule base infers.",
+ "links": [
+  {"from": "web-01",   "to": "api-01",   "service": "HTTPS",          "reason": "The portal calls the mobile API."},
+  {"from": "web-01",   "to": "cache-01", "service": "Redis",          "reason": "The portal keeps sessions in the cache, in the same cloud subnet."},
+  {"from": "api-01",   "to": "cache-01", "service": "Redis",          "reason": "The API keeps sessions in the cache, in the same cloud subnet."},
+  {"from": "lms-01",   "to": "db-01",    "service": "PostgreSQL",     "reason": "The learning platform has an interface in the database segment."},
+  {"from": "forms-01", "to": "db-01",    "service": "PostgreSQL",     "reason": "The admission forms have an interface in the database segment."},
+  {"from": "lms-01",   "to": "mail-01",  "service": "SMTP",           "reason": "Course notifications."},
+  {"from": "forms-01", "to": "mail-01",  "service": "SMTP",           "reason": "Admission confirmations."},
+  {"from": "wiki-01",  "to": "mail-01",  "service": "SMTP",           "reason": "Page notifications."},
+  {"from": "vpn-01",   "to": "ci-01",    "service": "HTTPS",          "reason": "Developers reach the build server through the VPN."},
+  {"from": "vpn-01",   "to": "wiki-01",  "service": "HTTPS",          "reason": "Staff reach the wiki through the VPN."},
+  {"from": "vpn-01",   "to": "vc-01",    "service": "HTTPS",          "reason": "Administrators reach the admin network through the VPN."},
+  {"from": "vpn-01",   "to": "mon-01",   "service": "HTTPS",          "reason": "VPN traffic leaves from the allow-listed office address."},
+  {"from": "ci-01",    "to": "web-01",   "service": "SSH",            "reason": "Deployment."},
+  {"from": "ci-01",    "to": "api-01",   "service": "SSH",            "reason": "Deployment."},
+  {"from": "vc-01",    "to": "lms-01",   "service": "VM management",  "reason": "Hosted on this virtualisation manager."},
+  {"from": "vc-01",    "to": "forms-01", "service": "VM management",  "reason": "Hosted on this virtualisation manager."},
+  {"from": "vc-01",    "to": "wiki-01",  "service": "VM management",  "reason": "Hosted on this virtualisation manager."},
+  {"from": "vc-01",    "to": "mail-01",  "service": "VM management",  "reason": "Hosted on this virtualisation manager."},
+  {"from": "vc-01",    "to": "db-01",    "service": "VM management",  "reason": "Hosted on this virtualisation manager."},
+  {"from": "mon-01",   "to": "web-01",   "service": "Metrics",        "reason": "Collects metrics."},
+  {"from": "mon-01",   "to": "api-01",   "service": "Metrics",        "reason": "Collects metrics."}
+ ]
+}

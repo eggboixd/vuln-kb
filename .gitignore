@@ -7,3 +7,4 @@ data/pool.json
 .claude/
 CLAUDE.md
 CLAUDE.local.md
+neo4j_plugins/graph-data-science.jar

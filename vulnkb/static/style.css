@@ -28,3 +28,4 @@ tr.off td{opacity:.5}tr.off td:last-child{opacity:1}tr:target{background:#fff6d6
 .matrix{width:auto}.matrix td,.matrix th{padding:8px 18px 8px 0}.matrix .hit{font-weight:700;background:#e8f1fa}
 .rules td:nth-child(4){white-space:nowrap}
 svg{max-width:100%;min-width:560px;height:auto}
+.net path.on{stroke:var(--P1);stroke-width:3}.net .head{fill:#98a3b0;stroke:none}.net .headOn{fill:var(--P1);stroke:none}.net g.on rect{fill:#fdeeee;stroke:var(--P1);stroke-width:2}.net g.start rect{fill:var(--ink);stroke:var(--ink)}.net g.start text{fill:#fff}

@@ -6,10 +6,11 @@ services:
     ports: ["127.0.0.1:7476:7474", "127.0.0.1:7689:7687"]
     environment:
       NEO4J_AUTH: neo4j/vulnkb-local        # local demo password only
-      NEO4J_dbms_security_procedures_unrestricted: "n10s.*"
+      NEO4J_PLUGINS: '["graph-data-science"]'  # copied from the image, no download
+      NEO4J_dbms_security_procedures_unrestricted: "n10s.*,gds.*"
       NEO4J_server_memory_heap_max__size: 1G
     volumes:
       - vulnkb-data:/data
-      - ./neo4j_plugins:/plugins            # neosemantics (n10s) 2025.06.1
+      - ./neo4j_plugins:/plugins            # neosemantics (n10s) 2025.06.1; GDS is added here at start-up
 volumes:
   vulnkb-data:

@@ -6,3 +6,5 @@ vulnrichment: {type: web, title: "Vulnrichment", author: "Cybersecurity and Infr
 cvss: {type: web, title: "Common Vulnerability Scoring System v3.1: Specification Document", author: "FIRST", date: 2019, url: "https://www.first.org/cvss/v3.1/specification-document"}
 nist: {type: web, title: "Guide to Enterprise Patch Management Planning, NIST SP 800-40 Rev. 4", author: ["Souppaya, Murugiah", "Scarfone, Karen"], date: 2022, url: "https://csrc.nist.gov/pubs/sp/800/40/r4/final"}
 n10s: {type: web, title: "neosemantics (n10s): Neo4j RDF and Semantics toolkit", author: "Neo4j Labs", date: 2026, url: "https://github.com/neo4j-labs/neosemantics"}
+
+gds: {type: web, title: "Neo4j Graph Data Science Library Manual, version 2026.10", author: "Neo4j", date: 2026, url: "https://neo4j.com/docs/graph-data-science/current/"}

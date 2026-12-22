@@ -14,7 +14,9 @@
     rdfs:comment "A vulnerability listed in the CISA Known Exploited Vulnerabilities catalogue." .
 :Weakness a owl:Class ; rdfs:label "Weakness" ; rdfs:comment "A CWE weakness type." .
 :Product a owl:Class ; rdfs:label "Product" ; rdfs:comment "Software that can run on an asset." .
-:Asset a owl:Class ; rdfs:label "Asset" ; rdfs:comment "A server owned by the organisation, with its context." .
+:NetworkNode a owl:Class ; rdfs:label "NetworkNode" ; rdfs:comment "Anything a network connection can start from or arrive at." .
+:EntryPoint a owl:Class ; rdfs:subClassOf :NetworkNode ; rdfs:label "EntryPoint" ; rdfs:comment "Where an attacker starts, such as the internet." .
+:Asset a owl:Class ; rdfs:subClassOf :NetworkNode ; rdfs:label "Asset" ; rdfs:comment "A server owned by the organisation, with its context." .
 :Finding a owl:Class ; rdfs:label "Finding" ; rdfs:comment "One vulnerability present on one asset: the case to decide." .
 :RemediationMethod a owl:Class ; rdfs:label "RemediationMethod" ; rdfs:comment "An entry in the remediation library." .
 :Patch a owl:Class ; rdfs:subClassOf :RemediationMethod ; rdfs:label "Patch" .
@@ -24,7 +26,7 @@
 :Condition a owl:Class ; rdfs:label "Condition" .
 :Source a owl:Class ; rdfs:label "Source" ; rdfs:comment "The document a rule is based on." .
 :Decision a owl:Class ; rdfs:label "Decision" ; rdfs:comment "The stored result of inference for one finding." .
-[] a owl:AllDisjointClasses ; owl:members ( :Vulnerability :Weakness :Product :Asset :Finding :RemediationMethod :Control :Rule :Condition :Source :Decision ) .
+[] a owl:AllDisjointClasses ; owl:members ( :Vulnerability :Weakness :Product :NetworkNode :Finding :RemediationMethod :Control :Rule :Condition :Source :Decision ) .
 
 # ---------- Object properties ----------
 :ofVulnerability a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "ofVulnerability" ; rdfs:domain :Finding ; rdfs:range :Vulnerability .
@@ -39,6 +41,9 @@
 :firedRule a owl:ObjectProperty ; rdfs:label "firedRule" ; rdfs:domain :Decision ; rdfs:range :Rule .
 :recommends a owl:ObjectProperty ; rdfs:label "recommends" ; rdfs:domain :Decision ; rdfs:range :Control .
 :usesMethod a owl:ObjectProperty ; rdfs:label "usesMethod" ; rdfs:domain :Decision ; rdfs:range :RemediationMethod .
+
+:canReach a owl:ObjectProperty ; rdfs:label "canReach" ; rdfs:domain :NetworkNode ; rdfs:range :NetworkNode ;
+    rdfs:comment "The first node can open a network connection to the second." .
 
 # ---------- Datatype properties ----------
 :cvss a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "cvss" ; rdfs:domain :Vulnerability ; rdfs:range xsd:decimal .
@@ -61,3 +66,12 @@
 :priority a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "priority" ; rdfs:domain :Decision ;
     rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "P1" "P2" "P3" "P4" ) ] .
 :deadline a owl:DatatypeProperty ; rdfs:label "deadline" ; rdfs:domain :Decision ; rdfs:range xsd:string .
+
+# ---------- Results of the network analysis (Neo4j GDS) ----------
+:stepCost a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "stepCost" ; rdfs:domain :Asset ; rdfs:range xsd:integer ;
+    rdfs:comment "Difficulty of taking over the server through its easiest finding: 1 easy, 3 hard." .
+:attackCost a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "attackCost" ; rdfs:domain :Asset ; rdfs:range xsd:decimal ;
+    rdfs:comment "Total cost of the cheapest path from the entry point (Dijkstra)." .
+:betweenness a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "betweenness" ; rdfs:domain :Asset ; rdfs:range xsd:decimal .
+:pageRank a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "pageRank" ; rdfs:domain :Asset ; rdfs:range xsd:decimal .
+:segment a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "segment" ; rdfs:domain :Asset ; rdfs:range xsd:integer .
