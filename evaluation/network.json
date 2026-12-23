@@ -444,5 +444,97 @@
    "reason": "Page notifications.",
    "cost": 2
   }
- ]
+ ],
+ "shape": {
+  "communities": [
+   [
+    "api-01",
+    "cache-01",
+    "ci-01",
+    "mon-01",
+    "web-01"
+   ],
+   [
+    "db-01",
+    "forms-01",
+    "lms-01",
+    "mail-01",
+    "vc-01"
+   ],
+   [
+    "vpn-01",
+    "wiki-01"
+   ],
+   [
+    "blog-01"
+   ],
+   [
+    "lab-01"
+   ]
+  ],
+  "modularity": 0.3844,
+  "degree": {
+   "vc-01": 6,
+   "api-01": 4,
+   "mail-01": 4,
+   "vpn-01": 4,
+   "web-01": 4,
+   "ci-01": 3,
+   "db-01": 3,
+   "forms-01": 3,
+   "lms-01": 3,
+   "mon-01": 3,
+   "wiki-01": 3,
+   "cache-01": 2,
+   "blog-01": 0,
+   "lab-01": 0
+  },
+  "similar": [
+   {
+    "a": "lab-01",
+    "b": "lms-01",
+    "jaccard": 0.5
+   },
+   {
+    "a": "api-01",
+    "b": "forms-01",
+    "jaccard": 0.3333
+   },
+   {
+    "a": "ci-01",
+    "b": "db-01",
+    "jaccard": 0.3333
+   },
+   {
+    "a": "ci-01",
+    "b": "lab-01",
+    "jaccard": 0.25
+   },
+   {
+    "a": "db-01",
+    "b": "lab-01",
+    "jaccard": 0.25
+   },
+   {
+    "a": "forms-01",
+    "b": "lab-01",
+    "jaccard": 0.25
+   },
+   {
+    "a": "forms-01",
+    "b": "lms-01",
+    "jaccard": 0.25
+   },
+   {
+    "a": "lab-01",
+    "b": "web-01",
+    "jaccard": 0.25
+   },
+   {
+    "a": "lms-01",
+    "b": "web-01",
+    "jaccard": 0.25
+   }
+  ]
+ }
 }

@@ -1,0 +1,130 @@
+[
+ {
+  "section": "kb",
+  "title": "What is in the knowledge base?",
+  "note": "Counts each type of node, leaving out the ontology. The only other one is the EntryPoint, the internet.",
+  "code": "MATCH (n) WHERE NOT n:Resource AND NOT n:_GraphConfig\nWITH CASE WHEN n:Vulnerability THEN 'Vulnerability'\n          WHEN n:RemediationMethod THEN 'RemediationMethod'\n          ELSE labels(n)[0] END AS type\nRETURN type, count(*) AS nodes\nORDER BY nodes DESC, type\nLIMIT 11",
+  "image": "q-k1.png",
+  "width": 45
+ },
+ {
+  "section": "kb",
+  "title": "The 16 classes",
+  "note": "Read from the ontology in Neo4j. Eleven classes are top level; five are subtypes.",
+  "code": "MATCH (c:Class)\nOPTIONAL MATCH (c)-[:SCO]->(parent:Class)\nWITH coalesce(parent.name, '(top level)') AS parent,\n     c.name AS name\nORDER BY name\nRETURN parent, count(name) AS classes,\n       collect(name) AS names\nORDER BY classes DESC, parent",
+  "image": "q-k2.png",
+  "width": 73
+ },
+ {
+  "section": "kb",
+  "title": "The 13 relations",
+  "note": "Grouped by start class, with the end class and the number of links in the graph.",
+  "code": "MATCH (d:Class)<-[:DOMAIN]-(p:Relationship)-[:RANGE]->(r:Class)\nCALL (p) {\n  MATCH ()-[x]->() WHERE type(x) = p.name\n  RETURN count(x) AS links\n}\nWITH d.name AS from, p.name + ' -> ' + r.name\n     + ' (' + links + ')' AS relation ORDER BY relation\nRETURN from, collect(relation) AS relations\nORDER BY size(relations) DESC, from",
+  "image": "q-k3.png",
+  "width": 58
+ },
+ {
+  "section": "kb",
+  "title": "The 35 rules by stage",
+  "note": "Six stages. The conclusions of one stage are the facts of the next.",
+  "code": "MATCH (r:Rule)\nWITH r ORDER BY r.position\nWITH r.stage AS stage, collect(r.id) AS rules,\n     min(r.position) AS pos\nRETURN stage, size(rules) AS number, rules\nORDER BY pos",
+  "image": "q-k4.png",
+  "width": 67
+ },
+ {
+  "section": "kb",
+  "title": "The rules as IF and THEN",
+  "note": "Change 'exposure' to rating, attack, priority, deadline or action to see the other rules.",
+  "code": "MATCH (r:Rule {stage: 'exposure'})-[:cites]->(s:Source)\nOPTIONAL MATCH (r)-[h:hasCondition]->(c:Condition)\nWITH r, s, c ORDER BY r.position, h.order\nWITH r, s, collect(c.attribute + ' ' + c.operator + ' '\n                   + toStringOrNull(c.value)) AS conditions\nRETURN r.id AS rule, conditions AS `if`,\n       r.attribute + ' = ' + toString(r.value) AS `then`,\n       s.id AS source\nORDER BY r.position",
+  "image": "q-k5.png",
+  "width": 80
+ },
+ {
+  "section": "kb",
+  "title": "The servers and their software",
+  "note": "The seven servers with the most findings. Remove LIMIT 7 to see all 14.",
+  "code": "MATCH (a:Asset)-[:runs]->(p:Product)\nWITH a, collect(p.name) AS software\nRETURN a.id AS server, software, a.ipType AS ip,\n       a.criticality AS criticality,\n       COUNT { (a)<-[:onAsset]-(:Finding) } AS findings\nORDER BY findings DESC, server\nLIMIT 7",
+  "image": "q-k6.png",
+  "width": 62
+ },
+ {
+  "section": "kb",
+  "title": "How does a server get a CVE?",
+  "note": "The CVE affects PHP, and three servers run PHP: three findings.",
+  "code": "MATCH p = (v:Vulnerability {id: 'CVE-2023-0568'})\n          -[:affects]->(:Product)<-[:runs]-(:Asset)\nRETURN p",
+  "image": "q-k7.png",
+  "width": 52
+ },
+ {
+  "section": "kb",
+  "title": "The facts behind one finding",
+  "note": "These are the facts the rules start from.",
+  "code": "MATCH (v:Vulnerability)<-[:ofVulnerability]-\n      (f:Finding {id: 'CVE-2023-0568@web-01'})\n      -[:onAsset]->(a:Asset)\nUNWIND [\n  ['CVSS score', toString(v.cvss)],\n  ['Attack vector', v.AV], ['Attack complexity', v.AC],\n  ['Privileges required', v.PR], ['User interaction', v.UI],\n  ['In CISA KEV', toString(v.inKEV)],\n  ['Network facing', toString(a.networkFacing)],\n  ['IP type', a.ipType], ['Access limit', a.accessLimit],\n  ['Criticality', a.criticality]] AS fact\nRETURN fact[0] AS fact, fact[1] AS value",
+  "image": "q-k8.png",
+  "width": 58
+ },
+ {
+  "section": "net",
+  "title": "The network of servers",
+  "note": "The internet and 13 servers. lab-01 is not shown because nothing links to it.",
+  "code": "MATCH p = (:EntryPoint|Asset)-[:canReach]->(:Asset)\nRETURN p",
+  "image": "q-n1.png",
+  "width": 62
+ },
+ {
+  "section": "net",
+  "title": "PageRank: where attacks tend to arrive",
+  "note": "Follows links at random from the internet, preferring easy ones. cache-01 comes first.",
+  "code": "MATCH (e:EntryPoint {id: 'internet'})\nCALL gds.pageRank.stream('net', {sourceNodes: [e],\n  relationshipWeightProperty: 'ease',\n  maxIterations: 100, tolerance: 1e-9})\nYIELD nodeId, score\nWITH gds.util.asNode(nodeId) AS a, score\nWHERE a:Asset\nRETURN a.id AS server, round(score, 4) AS pageRank\nORDER BY pageRank DESC, server\nLIMIT 8",
+  "image": "q-n5.png",
+  "width": 67
+ },
+ {
+  "section": "net",
+  "title": "Connected components: network segments",
+  "note": "Twelve servers form one segment; blog-01 and lab-01 stand alone.",
+  "code": "CALL gds.wcc.stream('net', {nodeLabels: ['Asset']})\nYIELD nodeId, componentId\nWITH componentId, gds.util.asNode(nodeId).id AS server\nORDER BY server\nWITH componentId, collect(server) AS servers\nRETURN size(servers) AS size, servers\nORDER BY size DESC, servers[0]",
+  "image": "q-n6.png",
+  "width": 80
+ },
+ {
+  "section": "net",
+  "title": "BFS: what does fixing vpn-01 protect?",
+  "note": "Loads the network without vpn-01, then lists what the internet can no longer reach.",
+  "code": "MATCH (s) WHERE s:EntryPoint OR (s:Asset AND s.id <> 'vpn-01')\nOPTIONAL MATCH (s)-[l:canReach]->(t)\nWHERE l.cost IS NOT NULL AND t.id <> 'vpn-01'\nWITH gds.graph.project('cut', s, t) AS g\nMATCH (e:EntryPoint {id: 'internet'})\nCALL gds.bfs.stream(g.graphName, {sourceNode: e})\nYIELD nodeIds\nWITH [n IN nodeIds | gds.util.asNode(n).id] AS reached\nMATCH (a:Asset)\nWHERE a.attackCost IS NOT NULL AND a.id <> 'vpn-01'\n  AND NOT a.id IN reached\nRETURN a.id AS cutOff, a.name AS name\nORDER BY cutOff",
+  "image": "q-n7.png",
+  "width": 80
+ },
+ {
+  "section": "net",
+  "title": "Louvain: communities of servers",
+  "note": "Finds groups with many links inside. The large segment splits into three groups.",
+  "code": "// 1. load the graph\nCALL gds.graph.project('netU', 'Asset',\n  {canReach: {orientation: 'UNDIRECTED'}})\n\n// 2. run\nCALL gds.louvain.stream('netU', {concurrency: 1})\nYIELD nodeId, communityId\nWITH communityId, gds.util.asNode(nodeId).id AS server\nORDER BY server\nWITH communityId, collect(server) AS servers\nRETURN size(servers) AS size, servers\nORDER BY size DESC, servers[0]",
+  "image": "q-n8.png",
+  "width": 80
+ },
+ {
+  "section": "net",
+  "title": "Degree centrality: most connected servers",
+  "note": "Counts the direct links of each server. vc-01 has the most, but vpn-01 is on more attack paths.",
+  "code": "// uses 'netU' from the Louvain query\nCALL gds.degree.stream('netU')\nYIELD nodeId, score\nWITH gds.util.asNode(nodeId) AS a, score\nRETURN a.id AS server, a.name AS name,\n       toInteger(score) AS degree\nORDER BY degree DESC, server\nLIMIT 8",
+  "image": "q-n9.png",
+  "width": 67
+ },
+ {
+  "section": "net",
+  "title": "Jaccard similarity: shared software",
+  "note": "Shared software divided by all software of the two servers. Similar servers can be patched together.",
+  "code": "// 1. load the graph\nCALL gds.graph.project('soft', ['Asset', 'Product'], 'runs')\n\n// 2. run\nCALL gds.nodeSimilarity.stream('soft',\n  {topK: 5, similarityCutoff: 0.1})\nYIELD node1, node2, similarity\nWITH gds.util.asNode(node1) AS a,\n     gds.util.asNode(node2) AS b, similarity\nWHERE a.id < b.id\nRETURN a.id AS server1, b.id AS server2,\n       round(similarity, 2) AS jaccard,\n       [(a)-[:runs]->(p)<-[:runs]-(b) | p.name] AS shared\nORDER BY jaccard DESC, server1, server2",
+  "image": "q-n10.png",
+  "width": 56
+ },
+ {
+  "section": "net",
+  "title": "Clean up",
+  "note": "Removes the graphs from GDS memory. The knowledge base itself is not changed.",
+  "code": "CALL gds.graph.list() YIELD graphName\nCALL gds.graph.drop(graphName) YIELD graphName AS removed\nRETURN removed",
+  "image": "q-n11.png",
+  "width": 80
+ }
+]

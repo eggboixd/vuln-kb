@@ -65,6 +65,7 @@ class GdsAgreesWithPlainPython(unittest.TestCase):
             from vulnkb import kb, network
             kb.run("RETURN gds.version()")
             cls.rows = {s["id"]: s for s in network.analyse()}
+            cls.shape = network.shape()
             cls.edges = {(l["a"], l["b"]): l["cost"] for l in network.links() if l["cost"] is not None}
         except Exception as e:
             raise unittest.SkipTest(f"no knowledge base with GDS: {e}")
@@ -114,6 +115,33 @@ class GdsAgreesWithPlainPython(unittest.TestCase):
         everything = walk(self.edges, "internet")
         for s, r in self.rows.items():
             self.assertEqual(set(r["cutsOff"]), everything - {s} - walk(self.edges, "internet", s), s)
+
+    def test_degree(self):
+        pairs = [(l["from"], l["to"]) for l in LINKS]
+        self.assertEqual(self.shape["degree"], {s: sum(s in p for p in pairs) for s in self.rows})
+
+    def test_jaccard(self):
+        soft = {s: set(a["runs"]) for s, a in ASSETS.items()}
+        want = {(a, b): round(len(soft[a] & soft[b]) / len(soft[a] | soft[b]), 4)
+                for a in soft for b in soft if a < b and soft[a] & soft[b]}
+        self.assertEqual({(r["a"], r["b"]): r["jaccard"] for r in self.shape["similar"]}, want)
+
+    def test_louvain(self):
+        """The reported modularity is right, and moving any one server to another group does not raise it."""
+        pairs, deg = [(l["from"], l["to"]) for l in LINKS], self.shape["degree"]
+        m = len(pairs)
+
+        def modularity(group):
+            inside = sum(group[a] == group[b] for a, b in pairs) / m
+            return inside - sum((sum(d for s, d in deg.items() if group[s] == g) / (2 * m)) ** 2 for g in set(group.values()))
+
+        group = {s: i for i, c in enumerate(self.shape["communities"]) for s in c}
+        self.assertEqual(set(group), set(self.rows))
+        score = modularity(group)
+        self.assertAlmostEqual(self.shape["modularity"], score, 3)
+        for s in group:
+            for g in range(len(self.shape["communities"]) + 1):
+                self.assertLessEqual(modularity(group | {s: g}), score + 1e-9, (s, g))
 
 
 if __name__ == "__main__":

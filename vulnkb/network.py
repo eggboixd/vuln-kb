@@ -8,7 +8,7 @@ import json
 from . import kb
 from .fetch import DATA
 
-GRAPH, CUT = "vulnkb-net", "vulnkb-cut"
+GRAPH, CUT, PLAIN, SOFTWARE = "vulnkb-net", "vulnkb-cut", "vulnkb-plain", "vulnkb-software"
 
 # Cost of taking over a server, from its easiest finding. Lower is easier for the attacker.
 STEP_COST = """
@@ -92,6 +92,31 @@ def analyse():
     return servers()
 
 
+def shape():
+    """Three more algorithms that describe the network. Read only: nothing is stored on the servers."""
+    _drop(PLAIN, SOFTWARE)
+    try:
+        kb.run("CALL gds.graph.project($g, 'Asset', {canReach: {orientation: 'UNDIRECTED'}}) YIELD graphName RETURN graphName", g=PLAIN)
+        kb.run("CALL gds.graph.project($g, ['Asset', 'Product'], 'runs') YIELD graphName RETURN graphName", g=SOFTWARE)
+        # Louvain: groups of servers with many links inside the group. One thread, so a re-run gives the same groups.
+        groups = kb.run("""CALL gds.louvain.stream($g, {concurrency: 1}) YIELD nodeId, communityId
+                           WITH communityId, gds.util.asNode(nodeId).id AS id ORDER BY id
+                           WITH communityId, collect(id) AS members
+                           RETURN members ORDER BY size(members) DESC, members[0]""", g=PLAIN)
+        modularity = kb.run("CALL gds.louvain.stats($g, {concurrency: 1}) YIELD modularity RETURN modularity", g=PLAIN)[0][0]
+        # Degree centrality: number of direct links, in either direction
+        degree = kb.run("""CALL gds.degree.stream($g) YIELD nodeId, score
+                           RETURN gds.util.asNode(nodeId).id AS id, toInteger(score) AS n ORDER BY n DESC, id""", g=PLAIN)
+        # Jaccard similarity: software two servers share, divided by all software on either
+        similar = kb.run("""CALL gds.nodeSimilarity.stream($g, {topK: 13}) YIELD node1, node2, similarity
+                            WITH gds.util.asNode(node1).id AS a, gds.util.asNode(node2).id AS b, similarity WHERE a < b
+                            RETURN a, b, round(similarity, 4) AS jaccard ORDER BY jaccard DESC, a, b""", g=SOFTWARE)
+        return {"communities": [r["members"] for r in groups], "modularity": round(modularity, 4),
+                "degree": {r["id"]: r["n"] for r in degree}, "similar": [dict(r) for r in similar]}
+    finally:
+        _drop(PLAIN, SOFTWARE)
+
+
 def _reach_without(asset):
     _drop(CUT)
     kb.run("""MATCH (s) WHERE (s:Asset AND s.id <> $id) OR s:EntryPoint
@@ -123,10 +148,13 @@ if __name__ == "__main__":
     if not kb.run("MATCH (e:EntryPoint) RETURN e LIMIT 1"):
         load_links()
     print(f"{'server':10}{'crit':8}{'step':>5}{'cost':>6}{'betw':>7}{'PR':>8}{'seg':>5}{'P1':>4}  path / cuts off")
-    result = analyse()
+    result, extra = analyse(), shape()
     out = DATA.parent / "evaluation" / "network.json"
-    out.write_text(json.dumps({"servers": result, "links": links()}, indent=1), encoding="utf-8", newline="\n")
+    out.write_text(json.dumps({"servers": result, "links": links(), "shape": extra}, indent=1), encoding="utf-8", newline="\n")
     for s in result:
         cost = "-" if s["attackCost"] is None else f"{s['attackCost']:.0f}"
         print(f"{s['id']:10}{s['criticality']:8}{s['stepCost'] or '-':>5}{cost:>6}{s['betweenness']:7.1f}{s['pageRank']:8.4f}"
               f"{s['segment']:5}{s['p1']:4}  {' > '.join(s['attackPath'] or ['not reachable'])} | {', '.join(s['cutsOff']) or '-'}")
+    print("communities:", extra["communities"], "modularity", extra["modularity"])
+    print("degree:", extra["degree"])
+    print("similar software:", [(r["a"], r["b"], r["jaccard"]) for r in extra["similar"]])

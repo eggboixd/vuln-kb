@@ -195,6 +195,8 @@ Both are stored in a single Neo4j graph. The ontology is imported with the neose
 
 #figure(image("img/ontology.png", width: 100%), caption: [Main classes and relationships. Orange marks the case and its result; blue marks the rule base.])
 
+The figure draws 12 of the 16 classes. It leaves out _NetworkNode_, the parent of _Asset_ and _EntryPoint_, and the subtypes _ExploitedVulnerability_, _Patch_ and _Workaround_. It has 14 arrows for 13 object properties because `canReach` is drawn twice: from the internet to a server, and from one server to another. Appendix D shows the full version with all 16 classes.
+
 == Rule base
 There are #rb.rules.len() rules in six stages, and each stage uses the conclusions of the stages before it. The full list, with sources, is in Appendix A.
 
@@ -252,7 +254,7 @@ The rules answer "how urgent is this flaw on this server?". They look at one fin
   [Cost], [Easiest finding on the server], [Servers],
   ..((1, "In KEV, automatable, and gives total control"), (2, "In KEV, remote, needs no login and no user action"), (3, "Any other finding that can be attacked over the network")).map(((c, t)) => (str(c), t, str(net.servers.filter(x => x.stepCost == c).len()))).flatten())]
 
-*Step 3: run the algorithms.* The network is loaded into GDS as a weighted, directed graph, and five algorithms run on it.
+*Step 3: run the algorithms.* The network is loaded into GDS as a weighted, directed graph, and five algorithms run on it. Three more, which describe the network as a whole, are covered in the evaluation (@tab-gds).
 
 #figure(caption: [GDS algorithms and what each one tells us])[#table(columns: (auto, 1fr, 1fr),
   [Algorithm], [How it works], [Question answered],
@@ -405,7 +407,7 @@ LIMIT 8
 forms-01 has the most P1 findings. lab-01 has the most findings overall, but almost half of them are P4 because the server is isolated.
 
 == Network analysis: queries and results
-The module `network.py` runs the five algorithms after the rules have finished, and again whenever a rule is switched on or off. The same steps can be run by hand in Neo4j Browser.
+The module `network.py` runs the five algorithms after the rules have finished, and again whenever a rule is switched on or off. The same steps can be run by hand in Neo4j Browser. The main queries are shown here; the others are in Appendix E.
 
 #block(breakable: false)[
 *Load the network into GDS.* The projection holds 15 nodes (14 servers and the internet) and #net.links.len() links: #raw-links.len() between servers and #(net.links.len() - raw-links.len()) from the internet.
@@ -502,10 +504,33 @@ Every miss is one level away from the reference. VulnKB ranked #vk.too_late case
 
 == Other validation
 - *Rule correctness.* Given CISA's own labels, the priority rules reproduce all 16 rows of the BOD 26-04 table, and every one of the #rb.rules.len() rules can fire.
-- *Automated tests.* 23 tests cover rating boundaries, access paths, missing patches, conflict resolution, explanations and the network analysis. All pass.
-- *Network analysis.* The tests compute the result of each of the five algorithms a second time in plain Python, without GDS, and compare them for every server. All values agree. After GDS was added, all 201 decisions and the held-out results were identical to those before it. This shows that the calculations are right; it does not show that the simulated network resembles a real one.
+- *Automated tests.* 26 tests cover rating boundaries, access paths, missing patches, conflict resolution, explanations and the network analysis. All pass.
+- *Network analysis.* The tests compute the result of all eight graph algorithms a second time in plain Python, without GDS, and compare them for every server. All values agree. For Louvain, whose groups can be hard to reproduce by hand, the tests check the modularity value and that moving any single server to another group does not raise it. After GDS was added, all 201 decisions and the held-out results were identical to those before it. This shows that the calculations are right; it does not show that the simulated network resembles a real one.
 - *Cases outside KEV.* KEV status is an input to both VulnKB and the reference, which helps agreement. On the #res.against_bod_non_kev.vulnkb.n cases outside KEV, VulnKB agrees in #pct(res.against_bod_non_kev.vulnkb.agreement) of them against #pct(res.against_bod_non_kev.cvss_only.agreement) for CVSS alone.
 - *Second reference.* Against the SSVC Deployer tree, VulnKB agrees in only #pct(res.against_deployer.vulnkb.agreement) of cases. The two expert frameworks themselves disagree often, because the Deployer tree weighs criticality and rates most cases as _scheduled_. VulnKB follows BOD 26-04, so its results should be read against that policy.
+
+== Results of the graph algorithms
+Five algorithms support the analysis in the web application. Three more were run to describe the network as a whole; they are not stored or used by the application. *Louvain* groups servers that have more links to each other than chance would give. *Degree centrality* counts the direct links of a server. *Jaccard similarity* divides the software two servers share by all the software found on either of them.
+
+#let sh = net.shape
+#let top(k) = net.servers.sorted(key: x => -x.at(k)).first()
+#let db = net.servers.find(x => x.id == "db-01")
+#let vpn = net.servers.find(x => x.id == "vpn-01")
+#let hub = sh.degree.pairs().first()
+#let alike = sh.similar.first()
+#let score(k) = n2(fo.methods.at(k).mean)
+#figure(caption: [Results of the eight graph algorithms. The score is the mean number of servers still reachable when servers are fixed in that order; lower is better.])[#table(columns: (auto, 1fr, 1fr, auto),
+  [Algorithm], [Main result], [What it means], [Score],
+  [Dijkstra], [db-01 is reached at cost #db.attackCost, by #db.attackPath.join(" → ")], [The internal database is two steps from the internet], score("attackCost"),
+  [Betweenness], [#top("betweenness").id is highest, with #d1(top("betweenness").betweenness)], [The VPN gateway is the main stepping stone], score("betweenness"),
+  [Breadth-first search], [Fixing vpn-01 cuts off #vpn.cutsOff.join(", ")], [No other single fix protects more servers], score("cutsOff"),
+  [PageRank], [#top("pageRank").id is highest, with #calc.round(top("pageRank").pageRank, digits: 3)], [Attacks tend to arrive at the session cache], score("pageRank"),
+  [Connected components], [One segment of #net.servers.filter(x => x.segment == 1).len() servers; blog-01 and lab-01 stand alone], [Most servers share one network], [–],
+  [Louvain], [#sh.communities.filter(c => c.len() > 1).map(c => c.join(", ")).join("; "). Modularity #n2(sh.modularity)], [The large segment has three groups, which are natural places to separate the network], [–],
+  [Degree], [#hub.at(0) has the most links: #hub.at(1)], [The most connected server is not the main stepping stone], [–],
+  [Jaccard], [#alike.a and #alike.b are most alike: #alike.jaccard], [They share software, and therefore CVEs], [–])] <tab-gds>
+
+These results have no expert reference, so they are judged in two ways: by recomputing them without GDS, as described above, and by comparing the methods that give a ranking on a shared task, which follows.
 
 == Comparison of fixing orders
 The GDS algorithms answer different questions, so they cannot be compared by accuracy. They can be compared on a shared task: *in which order should the servers be fixed?* Servers were fixed one at a time in the order each method gives. After each fix, the servers that an attacker could still reach from the internet were counted, so lower is better. The measure was chosen before the comparison was run.
@@ -573,7 +598,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m vulnkb.load               (build the knowledge base)
 .venv\Scripts\python -m vulnkb.app                (http://127.0.0.1:5070)
-.venv\Scripts\python -m unittest                  (23 tests)
+.venv\Scripts\python -m unittest                  (26 tests)
 .venv\Scripts\python -m vulnkb.network            (network analysis with GDS)
 .venv\Scripts\python -m vulnkb.compare            (comparison of fixing orders)
 .venv\Scripts\python -m vulnkb.evaluate heldout   (evaluation)
@@ -582,3 +607,55 @@ The Neo4j Browser is at http://localhost:7476 (connect to `localhost:7689`).
 
 #heading(numbering: none)[Appendix C: Evaluation page of the system]
 #figure(shot("evalpage.png", w: 95%), caption: [The evaluation page of the web application.])
+
+#heading(numbering: none)[Appendix D: Full ontology]
+#figure(image("img/ontology_full.png", width: 100%), caption: [All 16 classes and 13 object properties. A dashed arrow means "is a kind of" (`rdfs:subClassOf`), so `canReach` appears once, on _NetworkNode_.])
+
+#figure(caption: [The 16 classes])[#table(columns: (auto, auto, 1fr),
+  [Class], [Subtype of], [Meaning],
+  [Vulnerability], [–], [A publicly known vulnerability identified by a CVE ID.],
+  [ExploitedVulnerability], [Vulnerability], [A vulnerability listed in the CISA Known Exploited Vulnerabilities catalogue.],
+  [Weakness], [–], [A CWE weakness type.],
+  [Product], [–], [Software that can run on an asset.],
+  [NetworkNode], [–], [Anything a network connection can start from or arrive at.],
+  [EntryPoint], [NetworkNode], [Where an attacker starts, such as the internet.],
+  [Asset], [NetworkNode], [A server owned by the organisation, with its context.],
+  [Finding], [–], [One vulnerability present on one asset: the case to decide.],
+  [RemediationMethod], [–], [An entry in the remediation library.],
+  [Patch], [RemediationMethod], [A fixed version to install.],
+  [Workaround], [RemediationMethod], [A vendor mitigation to use when there is no patch.],
+  [Control], [–], [A general action or compensating control, independent of any one CVE.],
+  [Rule], [–], [An IF-THEN production rule.],
+  [Condition], [–], [One IF part of a rule.],
+  [Source], [–], [The document a rule is based on.],
+  [Decision], [–], [The stored result of inference for one finding.],)]
+
+#figure(caption: [The 13 relations (object properties)])[#table(columns: (auto, auto, auto, 1fr),
+  [Relation], [From], [To], [Meaning],
+  [ofVulnerability], [Finding], [Vulnerability], [Which CVE the finding is about],
+  [onAsset], [Finding], [Asset], [Which server it is on],
+  [runs], [Asset], [Product], [Software installed on the server],
+  [affects], [Vulnerability], [Product], [Software the CVE affects],
+  [hasWeakness], [Vulnerability], [Weakness], [Type of flaw (CWE)],
+  [addresses], [RemediationMethod], [Vulnerability], [Fix available for the CVE],
+  [hasCondition], [Rule], [Condition], [IF parts of the rule],
+  [cites], [Rule], [Source], [Document the rule comes from],
+  [hasDecision], [Finding], [Decision], [Result for the finding],
+  [firedRule], [Decision], [Rule], [Rules that led to the decision],
+  [recommends], [Decision], [Control], [General action to take],
+  [usesMethod], [Decision], [RemediationMethod], [Patch or workaround to apply],
+  [canReach], [NetworkNode], [NetworkNode], [Can open a network connection],)]
+
+#heading(numbering: none)[Appendix E: Further queries and results]
+Sections 4.5 and 4.6 show the queries for the decisions, the attack paths and the stepping stones. This appendix gives the remaining ones. Each can be copied into Neo4j Browser. The network queries need the graph `net`, which is loaded in Section 4.6, unless they load their own.
+
+#let extra = json("queries.json")
+#let query(q) = block(breakable: false, width: 100%)[
+  *#q.title#if not q.title.ends-with("?") [.]* #q.note
+  #raw(q.code, block: true)
+  #figure(shot(q.image, w: q.width * 1%), caption: [Result: #q.title])
+]
+#heading(level: 2, numbering: none, outlined: false)[Knowledge base]
+#for q in extra.filter(q => q.section == "kb") { query(q) }
+#heading(level: 2, numbering: none, outlined: false)[Network]
+#for q in extra.filter(q => q.section == "net") { query(q) }
