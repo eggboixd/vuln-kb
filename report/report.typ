@@ -410,11 +410,14 @@ forms-01 has the most P1 findings. lab-01 has the most findings overall, but alm
 The module `network.py` runs the five algorithms after the rules have finished, and again whenever a rule is switched on or off. The same steps can be run by hand in Neo4j Browser. The main queries are shown here; the others are in Appendix E.
 
 #block(breakable: false)[
-*Load the network into GDS.* The projection holds 15 nodes (14 servers and the internet) and #net.links.len() links: #raw-links.len() between servers and #(net.links.len() - raw-links.len()) from the internet.
+*Load the network into GDS.* The projection holds 15 nodes (14 servers and the internet) and #net.links.len() links: #raw-links.len() between servers and #(net.links.len() - raw-links.len()) from the internet. The first line removes an older copy, so the query can be repeated.
 ```
+CALL gds.graph.drop('net', false) YIELD graphName AS old
+WITH count(*) AS dropped
 CALL gds.graph.project('net', ['Asset', 'EntryPoint'],
   {canReach: {properties: ['cost', 'ease']}})
 YIELD graphName, nodeCount, relationshipCount
+RETURN graphName, nodeCount, relationshipCount
 ```
 #figure(shot("gds1.png"), caption: [The network loaded into GDS.])
 ]
@@ -541,7 +544,11 @@ The GDS algorithms answer different questions, so they cannot be compared by acc
 
 Ties were broken at random 2,000 times and averaged. Each order is calculated once at the start and not updated after a fix.
 
-#figure(image("img/fixorder.png", width: 88%), caption: [Servers still reachable from the internet after each fix. Lower is better.]) <fig-fixorder>
+#figure(image("img/fixbar.png", width: 92%), caption: [Servers an attacker can still reach, averaged over all 14 fixes. Shorter is better. Blue orders use the network, grey ones do not.]) <fig-fixbar>
+
+*The main result: fix the servers that are easiest to attack first.* All four orders that use the network do better than a random order, while CVSS and the number of P1 findings are about as good as random (@fig-fixbar). No order can score below #d1(fo.best.mean). @fig-fixorder shows the same comparison step by step.
+
+#figure(image("img/fixorder.png", width: 88%), caption: [Servers still reachable from the internet after each fix. Lower is better. The black line is the limit, not a method.]) <fig-fixorder>
 
 #figure(caption: [Servers still reachable, of 13 at the start. The mean covers all 14 fixes.])[#table(columns: (1fr, auto, auto, auto, auto, auto),
   [Fixing order], [1 fix], [3 fixes], [5 fixes], [Mean], [Mean, altered networks],
@@ -647,7 +654,7 @@ The Neo4j Browser is at http://localhost:7476 (connect to `localhost:7689`).
   [canReach], [NetworkNode], [NetworkNode], [Can open a network connection],)]
 
 #heading(numbering: none)[Appendix E: Further queries and results]
-Sections 4.5 and 4.6 show the queries for the decisions, the attack paths and the stepping stones. This appendix gives the remaining ones. Each can be copied into Neo4j Browser. The network queries need the graph `net`, which is loaded in Section 4.6, unless they load their own.
+Sections 4.5 and 4.6 show the queries for the decisions, the attack paths and the stepping stones. This appendix gives the remaining ones. Each can be copied into Neo4j Browser. Paste and run one query at a time. PageRank and connected components need the graph `net`, which is loaded in Section 4.6. BFS, Louvain, degree and Jaccard load their own graph and can be run in any order.
 
 #let extra = json("queries.json")
 #let query(q) = block(breakable: false, width: 100%)[

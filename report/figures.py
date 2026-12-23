@@ -60,6 +60,18 @@ ax.set_xlim(0, 14); ax.set_ylim(0, 13.4); ax.set_xticks(range(0, 15, 2)); ax.leg
 ax.spines[["top", "right"]].set_visible(False)
 fig.savefig(HERE / "img" / "fixorder.png", dpi=220, bbox_inches="tight")
 
+BARS = [("attackCost", "Easiest to attack first (Dijkstra)"), ("betweenness", "Main stepping stones first (betweenness)"),
+        ("cutsOff", "Cuts off the most servers first (BFS)"), ("pageRank", "Where attacks tend to arrive first (PageRank)"),
+        ("cvss", "Highest CVSS score first"), ("random", "Random order"), ("p1", "Most P1 findings first")]
+fig, ax = plt.subplots(figsize=(7.2, 2.6))
+for i, (k, n) in enumerate(BARS):
+    v = fo["methods"][k]["mean"]
+    ax.barh(i, v, color="#0b5cad" if i == 0 else "#8fb8de" if i < 4 else "#bfc5cc", height=.68)
+    ax.text(v + .06, i, f"{v:.1f}", va="center", fontsize=11, fontweight="bold")
+ax.set_yticks(range(len(BARS)), [n for _, n in BARS], fontsize=11); ax.invert_yaxis(); ax.set_xlim(0, 6)
+ax.xaxis.set_visible(False); ax.tick_params(left=False); ax.spines[["top", "right", "bottom", "left"]].set_visible(False)
+fig.savefig(HERE / "img" / "fixbar.png", dpi=220, bbox_inches="tight")
+
 names = [("cvss_only", "CVSS rating only"), ("no_context", "VulnKB without server context"),
          ("proposal_context", "VulnKB with proposal context (R1-R3)"), ("vulnkb", "VulnKB")]
 fig, ax = plt.subplots(figsize=(7.2, 2.3))

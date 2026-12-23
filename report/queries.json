@@ -91,7 +91,7 @@
   "section": "net",
   "title": "BFS: what does fixing vpn-01 protect?",
   "note": "Loads the network without vpn-01, then lists what the internet can no longer reach.",
-  "code": "MATCH (s) WHERE s:EntryPoint OR (s:Asset AND s.id <> 'vpn-01')\nOPTIONAL MATCH (s)-[l:canReach]->(t)\nWHERE l.cost IS NOT NULL AND t.id <> 'vpn-01'\nWITH gds.graph.project('cut', s, t) AS g\nMATCH (e:EntryPoint {id: 'internet'})\nCALL gds.bfs.stream(g.graphName, {sourceNode: e})\nYIELD nodeIds\nWITH [n IN nodeIds | gds.util.asNode(n).id] AS reached\nMATCH (a:Asset)\nWHERE a.attackCost IS NOT NULL AND a.id <> 'vpn-01'\n  AND NOT a.id IN reached\nRETURN a.id AS cutOff, a.name AS name\nORDER BY cutOff",
+  "code": "CALL gds.graph.drop('cut', false) YIELD graphName AS old\nWITH count(*) AS dropped\nMATCH (s) WHERE s:EntryPoint OR (s:Asset AND s.id <> 'vpn-01')\nOPTIONAL MATCH (s)-[l:canReach]->(t)\nWHERE l.cost IS NOT NULL AND t.id <> 'vpn-01'\nWITH gds.graph.project('cut', s, t) AS g\nMATCH (e:EntryPoint {id: 'internet'})\nCALL gds.bfs.stream(g.graphName, {sourceNode: e})\nYIELD nodeIds\nWITH [n IN nodeIds | gds.util.asNode(n).id] AS reached\nMATCH (a:Asset)\nWHERE a.attackCost IS NOT NULL AND a.id <> 'vpn-01'\n  AND NOT a.id IN reached\nRETURN a.id AS cutOff, a.name AS name\nORDER BY cutOff",
   "image": "q-n7.png",
   "width": 80
  },
@@ -99,7 +99,7 @@
   "section": "net",
   "title": "Louvain: communities of servers",
   "note": "Finds groups with many links inside. The large segment splits into three groups.",
-  "code": "// 1. load the graph\nCALL gds.graph.project('netU', 'Asset',\n  {canReach: {orientation: 'UNDIRECTED'}})\n\n// 2. run\nCALL gds.louvain.stream('netU', {concurrency: 1})\nYIELD nodeId, communityId\nWITH communityId, gds.util.asNode(nodeId).id AS server\nORDER BY server\nWITH communityId, collect(server) AS servers\nRETURN size(servers) AS size, servers\nORDER BY size DESC, servers[0]",
+  "code": "CALL gds.graph.drop('netU', false) YIELD graphName AS old\nWITH count(*) AS dropped\nCALL gds.graph.project('netU', 'Asset',\n  {canReach: {orientation: 'UNDIRECTED'}}) YIELD graphName\nCALL gds.louvain.stream(graphName, {concurrency: 1})\nYIELD nodeId, communityId\nWITH communityId, gds.util.asNode(nodeId).id AS server\nORDER BY server\nWITH communityId, collect(server) AS servers\nRETURN size(servers) AS size, servers\nORDER BY size DESC, servers[0]",
   "image": "q-n8.png",
   "width": 80
  },
@@ -107,7 +107,7 @@
   "section": "net",
   "title": "Degree centrality: most connected servers",
   "note": "Counts the direct links of each server. vc-01 has the most, but vpn-01 is on more attack paths.",
-  "code": "// uses 'netU' from the Louvain query\nCALL gds.degree.stream('netU')\nYIELD nodeId, score\nWITH gds.util.asNode(nodeId) AS a, score\nRETURN a.id AS server, a.name AS name,\n       toInteger(score) AS degree\nORDER BY degree DESC, server\nLIMIT 8",
+  "code": "CALL gds.graph.drop('netU', false) YIELD graphName AS old\nWITH count(*) AS dropped\nCALL gds.graph.project('netU', 'Asset',\n  {canReach: {orientation: 'UNDIRECTED'}}) YIELD graphName\nCALL gds.degree.stream(graphName)\nYIELD nodeId, score\nWITH gds.util.asNode(nodeId) AS a, score\nRETURN a.id AS server, a.name AS name,\n       toInteger(score) AS degree\nORDER BY degree DESC, server\nLIMIT 8",
   "image": "q-n9.png",
   "width": 67
  },
@@ -115,7 +115,7 @@
   "section": "net",
   "title": "Jaccard similarity: shared software",
   "note": "Shared software divided by all software of the two servers. Similar servers can be patched together.",
-  "code": "// 1. load the graph\nCALL gds.graph.project('soft', ['Asset', 'Product'], 'runs')\n\n// 2. run\nCALL gds.nodeSimilarity.stream('soft',\n  {topK: 5, similarityCutoff: 0.1})\nYIELD node1, node2, similarity\nWITH gds.util.asNode(node1) AS a,\n     gds.util.asNode(node2) AS b, similarity\nWHERE a.id < b.id\nRETURN a.id AS server1, b.id AS server2,\n       round(similarity, 2) AS jaccard,\n       [(a)-[:runs]->(p)<-[:runs]-(b) | p.name] AS shared\nORDER BY jaccard DESC, server1, server2",
+  "code": "CALL gds.graph.drop('soft', false) YIELD graphName AS old\nWITH count(*) AS dropped\nCALL gds.graph.project('soft', ['Asset', 'Product'], 'runs')\nYIELD graphName\nCALL gds.nodeSimilarity.stream(graphName,\n  {topK: 5, similarityCutoff: 0.1})\nYIELD node1, node2, similarity\nWITH gds.util.asNode(node1) AS a,\n     gds.util.asNode(node2) AS b, similarity\nWHERE a.id < b.id\nRETURN a.id AS server1, b.id AS server2,\n       round(similarity, 2) AS jaccard,\n       [(a)-[:runs]->(p)<-[:runs]-(b) | p.name] AS shared\nORDER BY jaccard DESC, server1, server2",
   "image": "q-n10.png",
   "width": 56
  },
