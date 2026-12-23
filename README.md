@@ -44,6 +44,7 @@ The first start takes a minute or two while Neo4j copies the GDS plugin from its
 | Path | Content |
 |---|---|
 | `report/VulnKB_Final_Report.pdf` | Project report (source: `report.typ`, build: `report/build.py`) |
+| `VulnKB_Presentation_with_scope.pptx` | Final presentation (`VulnKB_Presentation.pptx` is the version without the objectives and scope slides) |
 | `ontology/vulnkb.ttl` | Ontology, opens in Protégé |
 | `rules/rules.yaml` | Rule base; edit here, then reload |
 | `data/` | Vulnerabilities, simulated servers and network links (`network.json`), reference tables and labels |

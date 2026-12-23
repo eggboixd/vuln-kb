@@ -66,6 +66,8 @@
     [Muhammad Umar Rusjanto], [5025231176])
   #v(24pt)
   Institut Teknologi Sepuluh Nopember \ December 2026
+  #v(12pt)
+  Project files: #link("https://github.com/eggboixd/vuln-kb")[github.com/eggboixd/vuln-kb]
 ])
 
 // ---------- Abstract ----------
@@ -88,6 +90,21 @@ Security scanners report more vulnerabilities than a team can fix at once, and t
   [Deliverable: system demo], [Flask web application and 5-minute demo script], [4.7, B],
   [Deliverable: KR model], [OWL ontology (`ontology/vulnkb.ttl`) and rule base (`rules/rules.yaml`)], [3, A],
   [Deliverable: evaluation evidence], [`evaluation/results.json`, `cases.csv`, frozen-rule hash, tests], [5])]
+
+#heading(numbering: none, outlined: false)[Project files]
+All files are in the GitHub repository #link("https://github.com/eggboixd/vuln-kb")[https://github.com/eggboixd/vuln-kb]. The `README.md` explains how to run the system.
+#figure(caption: [Where each project file is in the repository])[#table(columns: (auto, 1fr),
+  [File], [Path],
+  [Final report], [`report/VulnKB_Final_Report.pdf`],
+  [Presentation], [`VulnKB_Presentation_with_scope.pptx`],
+  [Knowledge representation], [`ontology/vulnkb.ttl` (ontology), `rules/rules.yaml` (rules)],
+  [Reasoning engine], [`vulnkb/engine.py`],
+  [Web interface], [`vulnkb/app.py`, `vulnkb/templates/`, `vulnkb/static/`],
+  [Network analysis], [`vulnkb/network.py`, `vulnkb/compare.py`],
+  [Dataset], [`data/`],
+  [Evaluation results and tests], [`evaluation/`, `tests/`])]
+
+*Revisions after the presentation.* The project was presented on 23 December 2026 and no revisions were requested.
 
 = Introduction to the Case Study
 
